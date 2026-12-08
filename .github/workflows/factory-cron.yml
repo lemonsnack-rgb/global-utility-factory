@@ -78,7 +78,7 @@ jobs:
         id: trend_hunter
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: 'gemini-2.5-flash'
+          GEMINI_MODEL: 'gemini-3.8-flash'
           MONTHLY_BUDGET_CAP_USD: '70'
           MODE: ${{ inputs.run_trend_hunter || 'auto' }}
         run: |
@@ -122,7 +122,7 @@ jobs:
         if: steps.trend_hunter.outputs.budget_capped != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: 'gemini-2.5-flash'
+          GEMINI_MODEL: 'gemini-3.8-flash'
           MONTHLY_BUDGET_CAP_USD: '70'
           TARGET_SLUG: ${{ inputs.target_slug || '' }}
         run: |

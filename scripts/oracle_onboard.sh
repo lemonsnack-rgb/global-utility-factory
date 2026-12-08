@@ -131,7 +131,7 @@ PUBLIC_BMC_URL="${IN_BMC:-${CUR_BMC:-https://buymeacoffee.com/zerocloudutilities
 
 cat > .env <<EOF
 GEMINI_API_KEY="${GEMINI_API_KEY}"
-GEMINI_MODEL="gemini-2.5-flash"
+GEMINI_MODEL="gemini-3.8-flash"
 MONTHLY_BUDGET_CAP_USD="70"
 SITE_URL="${SITE_URL}"
 DEVTO_API_KEY="${DEVTO_API_KEY}"

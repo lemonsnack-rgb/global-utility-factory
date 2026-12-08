@@ -14,13 +14,17 @@ METRICS_PATH = DATA_DIR / "metrics.json"
 TOOLS_DIR = REPO_ROOT / "src" / "pages" / "tools"
 ENV_PATH = REPO_ROOT / ".env"
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.8-flash"
 DEFAULT_BUDGET_CAP_USD = 70.0
 
 # Conservative USD per 1M tokens so the $70 hard cap is strictly respected
 MODEL_PRICING_PER_1M: Dict[str, Tuple[float, float]] = {
-    "gemini-2.5-flash": (0.30, 2.50),
+    "gemini-3.8-flash": (1.50, 7.50),
+    "gemini-3.6-flash": (1.50, 7.50),
+    "gemini-3.5-flash-lite": (0.40, 2.00),
+    "gemini-3.5-flash": (1.50, 9.00),
     "gemini-2.5-flash-lite": (0.10, 0.40),
+    "gemini-2.5-flash": (0.30, 2.50),
     "gemini-2.5-pro": (2.50, 15.00),
 }
 
@@ -127,7 +131,7 @@ def check_budget_cap(
 
 def estimate_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
     m = model.lower()
-    in_rate, out_rate = MODEL_PRICING_PER_1M.get("gemini-2.5-flash", (0.30, 2.50))
+    in_rate, out_rate = MODEL_PRICING_PER_1M.get(DEFAULT_MODEL, (1.50, 7.50))
     for known_key, rates in MODEL_PRICING_PER_1M.items():
         if known_key in m:
             in_rate, out_rate = rates
