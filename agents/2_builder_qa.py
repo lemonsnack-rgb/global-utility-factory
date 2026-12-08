@@ -431,9 +431,44 @@ def select_target_item(queue: Dict[str, Any], requested_slug: Optional[str]) -> 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build and QA-verify one queued utility.")
     parser.add_argument("--slug", help="Specific tool slug from data/queue.json to build", default=None)
+    parser.add_argument(
+        "--qa-only",
+        action="store_true",
+        help="Skip Gemini API generation and run build + Playwright QA on an existing .astro file",
+    )
     args = parser.parse_args()
 
     load_env_safe()
+    queue = load_json_atomic(QUEUE_PATH, {"version": 1, "items": []})
+    item = select_target_item(queue, args.slug)
+
+    if args.qa_only:
+        if not item and not args.slug:
+            print("[error] --qa-only requires --slug or a pending item in data/queue.json.")
+            return 1
+        slug = item["slug"] if item else args.slug
+        print(f"[qa-only] Running build + Playwright QA directly on '{slug}'...")
+        passed, log_msg, stats = run_build_and_playwright_qa(slug)
+        if passed:
+            print(
+                f"[PASS] '{slug}' verified in QA-only mode! "
+                f"(Guide words={stats.get('word_count')}, FAQs={stats.get('faq_count')})"
+            )
+            if item is not None:
+                was_completed = item.get("status") == "completed"
+                item["status"] = "completed"
+                item["completed_at"] = utc_now_iso()
+                item["attempts"] = 1
+                item["word_count"] = stats.get("word_count", 0)
+                item["faq_count"] = stats.get("faq_count", 0)
+                item["build_mode"] = "direct_qa_verified"
+                item.pop("last_error", None)
+                save_json_atomic(QUEUE_PATH, queue)
+                if not was_completed:
+                    increment_tool_outcome(METRICS_PATH, built=True)
+            return 0
+        print(f"[FAIL] '{slug}' QA-only check failed:\n{log_msg}")
+        return 1
 
     # Step 1: Hard Budget Cap check BEFORE touching Gemini API
     allowed, current_cost, cap_usd = check_budget_cap(METRICS_PATH)
@@ -442,8 +477,6 @@ def main() -> int:
         print(f"[STOP] Monthly budget cap (${cap_usd:.2f}) reached or exceeded. Halting immediately.")
         return 2
 
-    queue = load_json_atomic(QUEUE_PATH, {"version": 1, "items": []})
-    item = select_target_item(queue, args.slug)
     if not item:
         print("[done] No pending tools found in data/queue.json.")
         return 0

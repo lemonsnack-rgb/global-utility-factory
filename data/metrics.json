@@ -6,7 +6,7 @@
       "total_input_tokens": 0,
       "total_output_tokens": 0,
       "api_calls": 0,
-      "tools_built": 0,
+      "tools_built": 3,
       "tools_failed": 0
     }
   },

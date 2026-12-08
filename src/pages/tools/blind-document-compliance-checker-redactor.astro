@@ -1,0 +1,1049 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+
+export const toolMeta = {
+  slug: 'blind-document-compliance-checker-redactor',
+  title: 'Blind Document Compliance Checker & Batch PII Redactor',
+  shortDescription:
+    'Bidirectional browser-local workspace to pre-audit resumes/essays for bias triggers or batch-redact PII across candidate packets into clean [REDACTED] exports.',
+  category: 'HR & Blind Recruiting',
+  badge: 'Bidirectional + Batch',
+  modes: ['Submitter Pre-Check', 'Evaluator Batch Redaction'],
+  workflowType: 'Bidirectional + Batch Local Redaction',
+  affiliateCategory: 'hr' as const,
+};
+
+const faqItems = [
+  {
+    question: 'Does this blind compliance redactor send resumes or candidate names to an external server?',
+    answer:
+      'No. All regular expression matching, heuristic name and university detection, scoring, and [REDACTED] substitution run 100% locally inside your browser RAM using client-side JavaScript. Zero document contents leave your device, making it suitable for GDPR, EEO, and internal HR data-minimization policies.',
+  },
+  {
+    question: 'What is the difference between Submitter Pre-Check Mode and Evaluator Batch Redaction Mode?',
+    answer:
+      'Submitter Pre-Check Mode helps job candidates or students inspect a single draft before blind review—highlighting emails, phone numbers, graduation years, school names, and demographic proxy words with a 0 to 100 Blind Compliance Score. Evaluator Batch Redaction Mode helps recruiters or admissions committees process multiple documents separated by --- or uploaded text files simultaneously, assigning anonymous IDs like CAND-001 and exporting clean redacted text and CSV audit logs.',
+  },
+  {
+    question: 'Why do blind hiring frameworks remove graduation years and school names in addition to names?',
+    answer:
+      'Graduation years allow reviewers to infer a candidate’s approximate age (triggering potential age-discrimination bias under frameworks such as the US ADEA or German AGG), while university names and postal codes often serve as socioeconomic or regional proxies. Granular category checkboxes let your team strip exactly the fields required by your rubric.',
+  },
+  {
+    question: 'How does batch mode preserve traceability after stripping candidate names?',
+    answer:
+      'During Evaluator Batch Redaction, each document block is automatically tagged with an opaque blind tracking identifier (CAND-001, CAND-002, and so on) alongside a local-only key table mapping detected header names to blind IDs. Only the coordinator keeps the mapping key while the hiring panel reviews the sanitized text packet.',
+  },
+];
+---
+
+<ToolLayout
+  title={toolMeta.title}
+  description={toolMeta.shortDescription}
+  category={toolMeta.category}
+  slug={toolMeta.slug}
+  affiliateCategory="hr"
+  faqItems={faqItems}
+  isToolPage={true}
+>
+  <section class="rounded-xl border border-[#263242] bg-[#111820] p-5 sm:p-7">
+    <div class="flex flex-col gap-3 border-b border-[#263242] pb-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded border border-[#10b981]/40 bg-[#10b981]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#34d399]">
+          100% Local RAM Execution
+        </span>
+        <span class="rounded border border-[#263242] bg-[#17212c] px-2.5 py-0.5 text-[11px] font-mono text-[#94a3b8]">
+          {toolMeta.badge}
+        </span>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-[#f8fafc] sm:text-3xl">
+        {toolMeta.title}
+      </h1>
+      <p class="max-w-3xl text-sm leading-relaxed text-[#94a3b8]">
+        Audit resumes, cover letters, or student submissions for identity and bias leaks before blind screening—or
+        batch-redact multiple candidate packets locally into clean <code class="text-[#38bdf8]">[REDACTED]</code>
+        review files with zero cloud uploads.
+      </p>
+    </div>
+
+    <!-- Bidirectional Mode Switcher -->
+    <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap gap-2" role="tablist" aria-label="Workflow Mode">
+        <button
+          type="button"
+          data-qa-mode-toggle
+          data-mode="submitter"
+          class="rounded-lg border border-[#38bdf8] bg-[#38bdf8]/15 px-3.5 py-2 text-xs font-semibold text-[#38bdf8] transition-colors"
+        >
+          1. Submitter Pre-Check Mode
+        </button>
+        <button
+          type="button"
+          data-qa-mode-toggle
+          data-mode="evaluator"
+          class="rounded-lg border border-[#263242] bg-[#17212c] px-3.5 py-2 text-xs font-medium text-[#cbd5e1] hover:border-[#38bdf8]/50 transition-colors"
+        >
+          2. Evaluator Batch Redaction Mode
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="btn-load-sample"
+          class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#cbd5e1] hover:border-[#38bdf8]/40 hover:text-white transition-colors"
+        >
+          Load Sample
+        </button>
+        <button
+          type="button"
+          id="btn-clear-input"
+          class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#94a3b8] hover:text-white transition-colors"
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <p id="mode-helper-banner" class="mt-3 rounded-lg border border-[#263242] bg-[#17212c]/70 px-3.5 py-2.5 text-xs text-[#cbd5e1]">
+      <strong>Submitter Pre-Check Mode:</strong> Scans one draft for identifying headers, emails, phone numbers,
+      addresses, university names, graduation years, and demographic proxy words, highlighting leaks inline with a
+      0–100 Blind Compliance Score.
+    </p>
+
+    <!-- PII Category Controls & Redaction Options -->
+    <div class="mt-4 rounded-lg border border-[#263242] bg-[#0e141b] p-4">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-[#94a3b8]">
+          Detection &amp; Redaction Rules
+        </span>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label for="mask-style-select" class="text-[#94a3b8]">Replacement Token:</label>
+          <select
+            id="mask-style-select"
+            class="rounded-md border border-[#263242] bg-[#17212c] px-2.5 py-1 text-xs text-[#e6edf3] focus:border-[#38bdf8] focus:outline-none"
+          >
+            <option value="generic">[REDACTED]</option>
+            <option value="typed">[REDACTED_CATEGORY]</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs text-[#cbd5e1]">
+        <label class="flex items-center gap-2 rounded border border-[#263242] bg-[#111820] px-2.5 py-1.5 cursor-pointer">
+          <input type="checkbox" class="rule-toggle accent-[#10b981]" value="NAME" checked />
+          <span>Names &amp; Headers</span>
+        </label>
+        <label class="flex items-center gap-2 rounded border border-[#263242] bg-[#111820] px-2.5 py-1.5 cursor-pointer">
+          <input type="checkbox" class="rule-toggle accent-[#10b981]" value="CONTACT" checked />
+          <span>Emails &amp; Phones</span>
+        </label>
+        <label class="flex items-center gap-2 rounded border border-[#263242] bg-[#111820] px-2.5 py-1.5 cursor-pointer">
+          <input type="checkbox" class="rule-toggle accent-[#10b981]" value="ADDRESS" checked />
+          <span>Addresses &amp; ZIP</span>
+        </label>
+        <label class="flex items-center gap-2 rounded border border-[#263242] bg-[#111820] px-2.5 py-1.5 cursor-pointer">
+          <input type="checkbox" class="rule-toggle accent-[#10b981]" value="URL" checked />
+          <span>LinkedIn / GitHub URLs</span>
+        </label>
+        <label class="flex items-center gap-2 rounded border border-[#263242] bg-[#111820] px-2.5 py-1.5 cursor-pointer">
+          <input type="checkbox" class="rule-toggle accent-[#10b981]" value="SCHOOL" checked />
+          <span>Universities / Schools</span>
+        </label>
+        <label class="flex items-center gap-2 rounded border border-[#263242] bg-[#111820] px-2.5 py-1.5 cursor-pointer">
+          <input type="checkbox" class="rule-toggle accent-[#10b981]" value="GRAD_YEAR" checked />
+          <span>Graduation Years</span>
+        </label>
+        <label class="flex items-center gap-2 rounded border border-[#263242] bg-[#111820] px-2.5 py-1.5 cursor-pointer">
+          <input type="checkbox" class="rule-toggle accent-[#10b981]" value="PROXY" checked />
+          <span>Age / Gender Proxies</span>
+        </label>
+        <label class="flex items-center gap-2 rounded border border-[#263242] bg-[#111820] px-2.5 py-1.5 cursor-pointer">
+          <input type="checkbox" class="rule-toggle accent-[#10b981]" value="ID_NUM" checked />
+          <span>National / Student IDs</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Input Workspace -->
+    <div class="mt-4 space-y-3">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <label for="doc-input" class="text-xs font-semibold text-[#e6edf3]" id="input-label">
+          Document Text (In Batch Mode, separate multiple resumes/essays with <code class="text-[#38bdf8]">---</code> on its own line)
+        </label>
+        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors">
+          <span>Import .txt / .md Files</span>
+          <input id="file-upload" type="file" accept=".txt,.md,.csv,.log" multiple class="sr-only" />
+        </label>
+      </div>
+
+      <textarea
+        id="doc-input"
+        rows="11"
+        spellcheck="false"
+        placeholder="Paste resume, cover letter, or multiple documents separated by ---"
+        class="w-full rounded-lg border border-[#263242] bg-[#0e141b] p-3.5 font-mono text-xs leading-relaxed text-[#e6edf3] placeholder-[#64748b] focus:border-[#38bdf8] focus:outline-none"
+      ></textarea>
+
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <button
+          type="button"
+          data-qa-run
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#10b981] px-5 py-2.5 text-xs font-bold text-[#052e16] hover:bg-[#34d399] transition-colors"
+        >
+          <span>Run Local Compliance Audit &amp; Redact</span>
+        </button>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            id="btn-copy-clean"
+            class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-2 text-xs font-medium text-[#e6edf3] hover:border-[#38bdf8]/50 transition-colors"
+          >
+            Copy Redacted Text
+          </button>
+          <button
+            type="button"
+            id="btn-download-txt"
+            class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-2 text-xs font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors"
+          >
+            Download .TXT
+          </button>
+          <button
+            type="button"
+            id="btn-download-csv"
+            class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-2 text-xs font-medium text-[#fbbf24] hover:border-[#f59e0b]/50 transition-colors"
+          >
+            Download Audit .CSV
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Container -->
+    <div data-qa-results id="qa-results-panel" class="mt-6 space-y-5">
+      <div class="rounded-lg border border-[#263242] bg-[#0e141b] p-4 text-xs text-[#94a3b8]">
+        Initializing local analyzer...
+      </div>
+    </div>
+  </section>
+
+  <!-- 750+ Word Educational Documentation & AdSense Value Layer -->
+  <article
+    data-qa-guide
+    class="prose-guide mt-10 rounded-xl border border-[#263242] bg-[#111820] p-6 sm:p-8"
+  >
+    <h2>How the Client-Side Blind Compliance Engine Works</h2>
+    <p>
+      Traditional Applicant Tracking Systems (ATS) and cloud-based AI assistants require uploading full candidate
+      packets or student essays to remote servers before any screening begins. That creates immediate compliance
+      exposure under GDPR, CCPA, FERPA, and strict enterprise Non-Disclosure Agreements. Even when teams intend to run
+      blind resume reviews manually, redacting names, contact blocks, graduation dates, and university affiliations in a
+      word processor takes five to fifteen minutes per candidate and leaves no verifiable audit trail.
+    </p>
+    <p>
+      This utility eliminates external network exposure by executing a multi-pass deterministic tokenization pipeline
+      strictly inside your browser's local RAM. When you trigger an audit or batch redaction, the engine splits the
+      input into isolated document blocks, scans each block across eight independent pattern classes, deduplicates
+      overlapping character spans by priority, calculates a weighted Blind Compliance Score from 0 to 100, and builds
+      both a color-coded visual inspection view and a clean anonymized output buffer ready for instant copy or local
+      Blob file export.
+    </p>
+
+    <h3>Tokenization, Span Merging, and Zero-Leak Guarantees</h3>
+    <p>
+      Naïve string replacement frequently corrupts resumes by replacing partial substrings or cascading masks across
+      adjacent patterns. Instead of mutating strings sequentially, our engine gathers exact character intervals
+      <code>[start, end, category, matchedText]</code> across all active rule sets, sorts spans by start index and
+      length, merges overlapping intervals so nested patterns never produce broken brackets, and reconstructs the clean
+      text in a single forward pass. Because zero <code>fetch</code> or server API requests occur during analysis,
+      refreshing the tab wipes every candidate name and tracking key immediately from volatile browser memory.
+    </p>
+
+    <h2>Bidirectional Workflows: Submitter Pre-Check vs. Evaluator Batch Redaction</h2>
+    <h3>1. Submitter Pre-Check Mode (Applicants &amp; Students)</h3>
+    <p>
+      Many academic fellowships, civil service applications, and engineering take-home assessments enforce strict
+      double-blind submission rules where leaving a GitHub handle, university name, or graduation year inside a
+      resume header results in automatic disqualification. Candidates paste their draft before submitting, review
+      every highlighted leak inside the inline diagnostic view, and target a Blind Compliance Score of 90 or higher
+      before exporting their sanitized text.
+    </p>
+
+    <h3>2. Evaluator Batch Redaction Mode (HR Panels &amp; Admissions Teams)</h3>
+    <p>
+      Recruiters and faculty coordinators rarely sanitize one file at a time. By separating candidate resumes with
+      <code>---</code> or importing multiple <code>.txt</code> files simultaneously, Evaluator Mode processes an entire
+      shortlist batch in one click. Every candidate packet receives an opaque blind identifier (<code>CAND-001</code>,
+      <code>CAND-002</code>, and so forth) paired with a local coordinator key mapping table. Reviewers receive only the
+      clean redacted text packet and audit counts, preventing unconscious bias tied to gender pronouns, graduation
+      cohort age, or alma mater prestige during initial technical scoring.
+    </p>
+
+    <h2>Detected PII Taxonomy &amp; Regulatory Rationale</h2>
+    <div class="table-scroll-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Example Triggers</th>
+            <th>Risk Mitigated</th>
+            <th>Penalty Weight</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Names &amp; Headers</strong></td>
+            <td>Candidate header lines, salutation lines, <code>Name:</code> fields</td>
+            <td>Racial, ethnic, and gender name-affinity bias</td>
+            <td>14 pts / hit</td>
+          </tr>
+          <tr>
+            <td><strong>Emails &amp; Phones</strong></td>
+            <td><code>alex@domain.com</code>, <code>+1 (415) 555-0192</code></td>
+            <td>Direct PII exposure &amp; GDPR data-minimization failure</td>
+            <td>12 pts / hit</td>
+          </tr>
+          <tr>
+            <td><strong>Addresses &amp; ZIP</strong></td>
+            <td>Street numbers, apartment suites, US ZIP / postal codes</td>
+            <td>Socioeconomic &amp; neighborhood redlining proxies</td>
+            <td>10 pts / hit</td>
+          </tr>
+          <tr>
+            <td><strong>Universities / Schools</strong></td>
+            <td><code>Stanford University</code>, <code>MIT</code>, <code>B.S. in CS</code> institutions</td>
+            <td>Pedigree bias &amp; socioeconomic signaling</td>
+            <td>8 pts / hit</td>
+          </tr>
+          <tr>
+            <td><strong>Graduation Years</strong></td>
+            <td><code>Class of 2014</code>, <code>Graduated 2018</code>, <code>1998–2002</code></td>
+            <td>Age discrimination inference (ADEA / EU AGG)</td>
+            <td>8 pts / hit</td>
+          </tr>
+          <tr>
+            <td><strong>Age &amp; Gender Proxies</strong></td>
+            <td><code>she/her</code>, <code>he/him</code>, <code>Date of Birth</code>, <code>Marital Status</code></td>
+            <td>Protected demographic attributes in initial screening</td>
+            <td>10 pts / hit</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Limitations &amp; Human-in-the-Loop Best Practices</h2>
+    <p>
+      Deterministic regex and dictionary heuristics excel at speed, auditability, and zero-cost privacy, yet human
+      review remains essential for unusual proper nouns, non-standard institutional abbreviations, or creative portfolio
+      copy. Always scan the color-coded preview and downloaded <code>.txt</code> packet before forwarding blind files
+      to an external interview panel, and store the coordinator ID mapping key in a restricted HR folder separate from
+      the anonymized review packet.
+    </p>
+
+    <h2>Frequently Asked Questions</h2>
+    <div class="space-y-3 mt-4">
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[0].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[0].answer}</p>
+      </details>
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[1].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[1].answer}</p>
+      </details>
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[2].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[2].answer}</p>
+      </details>
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[3].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[3].answer}</p>
+      </details>
+    </div>
+  </article>
+
+  <script is:inline>
+    (function () {
+      var SINGLE_SAMPLE = [
+        'Elena Rostova',
+        '742 Evergreen Terrace, Apt 4B, San Francisco, CA 94107',
+        'elena.rostova@alumni.stanford.edu | +1 (415) 555-0184',
+        'https://linkedin.com/in/elena-rostova-swe | https://github.com/erostova',
+        '',
+        'SUMMARY',
+        'Senior Backend Engineer with 8 years of experience building distributed payment ledgers.',
+        'Pronouns: she/her | Date of Birth: 04/19/1993 | Nationality: Dual Citizen',
+        '',
+        'EXPERIENCE',
+        'Staff Platform Engineer, Northstar Cloud (2021 - Present)',
+        '- Reduced API p99 latency by 42% across 18 microservices handling 14,000 req/sec.',
+        '- Led GDPR data-minimization migration for European customer billing pipelines.',
+        '',
+        'EDUCATION',
+        'M.S. in Computer Science, Stanford University — Graduated 2017 (Class of 2017)',
+        'B.S. in Electrical Engineering, University of California, Berkeley — 2015'
+      ].join('\n');
+
+      var BATCH_SAMPLE = [
+        'Marcus Vance',
+        '1180 Market St, Seattle, WA 98101 | marcus.vance@gmail.com | (206) 555-0149',
+        'https://linkedin.com/in/marcus-vance-dev',
+        'Experience: Built React and TypeScript observability dashboards; cut bundle size by 34%.',
+        'Education: B.S. Computer Science, University of Washington, Class of 2019. Pronouns: he/him.',
+        '---',
+        'Priya Nair',
+        '440 Brookline Ave, Boston, MA 02215 | priya.nair@mit.edu | +1-617-555-0177',
+        'https://github.com/priyanair',
+        'Experience: Architected zero-trust IAM policy evaluator in Go; processed 1.2M daily auth tokens.',
+        'Education: M.Eng. Electrical Engineering, Massachusetts Institute of Technology (Graduated 2020).',
+        '---',
+        'Candidate Name: Jordan Brooks',
+        'DOB: 11/03/1982 | Marital Status: Married | Phone: 312-555-0199 | j.brooks@outlook.com',
+        'Experience: Led 12-person SRE team across multi-region Kubernetes clusters with 99.98% SLA.',
+        'Education: University of Illinois Urbana-Champaign, B.S. Engineering, 2004.'
+      ].join('\n');
+
+      var activeMode = 'submitter';
+      var lastCleanText = '';
+      var lastFindings = [];
+
+      var docInput = document.getElementById('doc-input');
+      var modeButtons = document.querySelectorAll('[data-qa-mode-toggle]');
+      var runBtn = document.querySelector('[data-qa-run]');
+      var resultsEl = document.getElementById('qa-results-panel');
+      var helperEl = document.getElementById('mode-helper-banner');
+      var maskStyleSelect = document.getElementById('mask-style-select');
+      var loadSampleBtn = document.getElementById('btn-load-sample');
+      var clearBtn = document.getElementById('btn-clear-input');
+      var fileUpload = document.getElementById('file-upload');
+      var copyBtn = document.getElementById('btn-copy-clean');
+      var dlTxtBtn = document.getElementById('btn-download-txt');
+      var dlCsvBtn = document.getElementById('btn-download-csv');
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getEnabledRules() {
+        var map = {};
+        document.querySelectorAll('.rule-toggle').forEach(function (cb) {
+          map[cb.value] = Boolean(cb.checked);
+        });
+        return map;
+      }
+
+      function collectRegexMatches(text, regex, category, label, weight, outSpans) {
+        regex.lastIndex = 0;
+        var match;
+        while ((match = regex.exec(text)) !== null) {
+          var matchedText = match[0];
+          var start = match.index;
+          if (match.length > 1 && match[1]) {
+            var innerIdx = matchedText.indexOf(match[1]);
+            if (innerIdx !== -1) {
+              start = match.index + innerIdx;
+              matchedText = match[1];
+            }
+          }
+          if (matchedText && matchedText.trim().length > 0) {
+            outSpans.push({
+              start: start,
+              end: start + matchedText.length,
+              category: category,
+              label: label,
+              weight: weight,
+              text: matchedText
+            });
+          }
+          if (regex.lastIndex === match.index) {
+            regex.lastIndex += 1;
+          }
+        }
+      }
+
+      function detectCandidateHeaderName(text, outSpans) {
+        var lines = text.split('\n');
+        var offset = 0;
+        var nonEmptySeen = 0;
+        for (var i = 0; i < lines.length; i += 1) {
+          var line = lines[i];
+          var trimmed = line.trim();
+          if (trimmed.length > 0) {
+            nonEmptySeen += 1;
+            var explicitMatch = /^(?:Candidate\s+Name|Applicant\s+Name|Full\s+Name|Student\s+Name|Name)\s*:\s*([A-Z][a-zA-Z'’-]+(?:\s+[A-Z][a-zA-Z'’-]+){1,3})/i.exec(line);
+            if (explicitMatch && explicitMatch[1]) {
+              var idx = line.indexOf(explicitMatch[1]);
+              outSpans.push({
+                start: offset + idx,
+                end: offset + idx + explicitMatch[1].length,
+                category: 'NAME',
+                label: 'Explicit Name Field',
+                weight: 14,
+                text: explicitMatch[1]
+              });
+            } else if (
+              nonEmptySeen <= 2 &&
+              /^[A-Z][a-zA-Z'’-]{1,20}(?:\s+[A-Z]\.?)?(?:\s+[A-Z][a-zA-Z'’-]{1,22}){1,2}$/.test(trimmed) &&
+              !/^(?:SUMMARY|EXPERIENCE|EDUCATION|SKILLS|PROJECTS|OBJECTIVE|CERTIFICATIONS)$/i.test(trimmed)
+            ) {
+              var leadSpaces = line.indexOf(trimmed);
+              outSpans.push({
+                start: offset + leadSpaces,
+                end: offset + leadSpaces + trimmed.length,
+                category: 'NAME',
+                label: 'Header Candidate Name',
+                weight: 14,
+                text: trimmed
+              });
+            }
+          }
+          offset += line.length + 1;
+        }
+      }
+
+      function scanDocumentBlock(text, rules) {
+        var spans = [];
+
+        if (rules.NAME) {
+          detectCandidateHeaderName(text, spans);
+        }
+        if (rules.CONTACT) {
+          collectRegexMatches(
+            text,
+            /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+            'CONTACT',
+            'Email Address',
+            12,
+            spans
+          );
+          collectRegexMatches(
+            text,
+            /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g,
+            'CONTACT',
+            'Phone Number',
+            12,
+            spans
+          );
+        }
+        if (rules.URL) {
+          collectRegexMatches(
+            text,
+            /https?:\/\/(?:www\.)?(?:linkedin\.com|github\.com|gitlab\.com|x\.com|twitter\.com|behance\.net|dribbble\.com)[^\s|,;)]+/gi,
+            'URL',
+            'Identity Profile URL',
+            10,
+            spans
+          );
+        }
+        if (rules.ADDRESS) {
+          collectRegexMatches(
+            text,
+            /\b\d{1,5}\s+[A-Z0-9][A-Za-z0-9.\s'-]{2,32}\s+(?:Street|St|Avenue|Ave|Boulevard|Blvd|Road|Rd|Drive|Dr|Lane|Ln|Terrace|Way|Court|Ct)\b(?:\s*,?\s*(?:Apt|Suite|Ste|Unit)\s*[A-Za-z0-9-]+)?/gi,
+            'ADDRESS',
+            'Street Address',
+            10,
+            spans
+          );
+          collectRegexMatches(
+            text,
+            /\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/g,
+            'ADDRESS',
+            'State & Postal ZIP',
+            8,
+            spans
+          );
+        }
+        if (rules.SCHOOL) {
+          collectRegexMatches(
+            text,
+            /\b(?:University of [A-Z][A-Za-z,\s&-]{2,40}|[A-Z][A-Za-z&.-]{1,28}\s+(?:University|Institute of Technology|College|Polytechnic)|MIT|Stanford|Harvard|Yale|Princeton|Columbia|Cornell|Oxford|Cambridge)\b/g,
+            'SCHOOL',
+            'Educational Institution',
+            8,
+            spans
+          );
+        }
+        if (rules.GRAD_YEAR) {
+          collectRegexMatches(
+            text,
+            /(?:Class\s+of\s+|Graduated\s+|Graduation(?:\s+Year)?\s*:?\s*|B\.?[AS]\.?[^\n]{0,36}?|M\.?[ASE]\.?[^\n]{0,36}?)\b((?:19[6-9]\d|20[0-3]\d))\b/gi,
+            'GRAD_YEAR',
+            'Graduation Year (Age Proxy)',
+            8,
+            spans
+          );
+        }
+        if (rules.PROXY) {
+          collectRegexMatches(
+            text,
+            /\b(?:Pronouns?\s*:\s*(?:she\/her|he\/him|they\/them)|she\/her\/hers|he\/him\/his|Date\s+of\s+Birth\s*:\s*[^\n|]+|DOB\s*:\s*[^\n|]+|Age\s*:\s*\d{2}|Marital\s+Status\s*:\s*[A-Za-z]+|Nationality\s*:\s*[A-Za-z\s]+)\b/gi,
+            'PROXY',
+            'Age / Gender / Demographic Proxy',
+            10,
+            spans
+          );
+        }
+        if (rules.ID_NUM) {
+          collectRegexMatches(
+            text,
+            /\b(?:\d{3}-\d{2}-\d{4}|(?:Student|Employee|National)\s+ID\s*:\s*[A-Za-z0-9-]+)\b/gi,
+            'ID_NUM',
+            'Sensitive ID Number',
+            14,
+            spans
+          );
+        }
+
+        // Deduplicate & merge overlapping spans cleanly
+        spans.sort(function (a, b) {
+          if (a.start !== b.start) return a.start - b.start;
+          return (b.end - b.start) - (a.end - a.start);
+        });
+
+        var merged = [];
+        for (var i = 0; i < spans.length; i += 1) {
+          var curr = spans[i];
+          if (merged.length === 0) {
+            merged.push(curr);
+          } else {
+            var prev = merged[merged.length - 1];
+            if (curr.start >= prev.end) {
+              merged.push(curr);
+            }
+          }
+        }
+
+        var tokenStyle = maskStyleSelect ? maskStyleSelect.value : 'generic';
+        var highlightedParts = [];
+        var cleanParts = [];
+        var cursor = 0;
+        var penalty = 0;
+        var categoryCounts = {};
+        var detectedName = 'Unidentified Header';
+
+        for (var j = 0; j < merged.length; j += 1) {
+          var s = merged[j];
+          if (s.start > cursor) {
+            var plain = text.slice(cursor, s.start);
+            highlightedParts.push(escapeHtml(plain));
+            cleanParts.push(plain);
+          }
+          var badgeClass =
+            s.category === 'NAME' || s.category === 'ID_NUM'
+              ? 'bg-[#ef4444]/20 text-[#fca5a5] border-[#ef4444]/40'
+              : s.category === 'CONTACT' || s.category === 'ADDRESS' || s.category === 'URL'
+                ? 'bg-[#f59e0b]/20 text-[#fcd34d] border-[#f59e0b]/40'
+                : 'bg-[#38bdf8]/20 text-[#7dd3fc] border-[#38bdf8]/40';
+
+          highlightedParts.push(
+            '<mark class="rounded border px-1 py-0.5 font-semibold ' +
+              badgeClass +
+              '" title="' +
+              escapeHtml(s.label) +
+              '">' +
+              escapeHtml(s.text) +
+              ' <span class="text-[10px] opacity-80">[' +
+              escapeHtml(s.category) +
+              ']</span></mark>'
+          );
+
+          var replacement = tokenStyle === 'typed' ? '[REDACTED_' + s.category + ']' : '[REDACTED]';
+          cleanParts.push(replacement);
+
+          if (s.category === 'NAME' && detectedName === 'Unidentified Header') {
+            detectedName = s.text;
+          }
+          penalty += s.weight;
+          categoryCounts[s.category] = (categoryCounts[s.category] || 0) + 1;
+          cursor = s.end;
+        }
+
+        if (cursor < text.length) {
+          var tail = text.slice(cursor);
+          highlightedParts.push(escapeHtml(tail));
+          cleanParts.push(tail);
+        }
+
+        var complianceScore = Math.max(0, Math.min(100, 100 - penalty));
+        return {
+          findings: merged,
+          highlightedHtml: highlightedParts.join(''),
+          cleanText: cleanParts.join(''),
+          score: complianceScore,
+          categoryCounts: categoryCounts,
+          detectedName: detectedName
+        };
+      }
+
+      function scoreTier(score) {
+        if (score >= 90) return { label: 'Blind-Ready', cls: 'text-[#34d399] border-[#10b981]/40 bg-[#10b981]/10' };
+        if (score >= 60) return { label: 'Moderate Exposure', cls: 'text-[#fcd34d] border-[#f59e0b]/40 bg-[#f59e0b]/10' };
+        return { label: 'High Bias / PII Risk', cls: 'text-[#fca5a5] border-[#ef4444]/40 bg-[#ef4444]/10' };
+      }
+
+      function renderAnalysis() {
+        if (!resultsEl || !docInput) return;
+        var raw = docInput.value || '';
+        if (!raw.trim()) {
+          lastCleanText = '';
+          lastFindings = [];
+          resultsEl.innerHTML =
+            '<div class="rounded-lg border border-[#263242] bg-[#0e141b] p-5 text-xs text-[#94a3b8]">' +
+            'Paste document text or click <strong class="text-[#e6edf3]">Load Sample</strong> to run a local compliance audit.' +
+            '</div>';
+          return;
+        }
+
+        var rules = getEnabledRules();
+
+        if (activeMode === 'submitter') {
+          var res = scanDocumentBlock(raw, rules);
+          lastCleanText = res.cleanText;
+          lastFindings = res.findings.map(function (f, i) {
+            return {
+              docId: 'DRAFT-01',
+              index: i + 1,
+              category: f.category,
+              label: f.label,
+              matchedText: f.text,
+              weight: f.weight
+            };
+          });
+          var tier = scoreTier(res.score);
+
+          var findingsRows = '';
+          if (res.findings.length === 0) {
+            findingsRows =
+              '<tr><td colspan="4" class="px-3 py-3 text-center text-[#34d399]">Zero bias triggers or PII markers detected for selected rules.</td></tr>';
+          } else {
+            findingsRows = res.findings
+              .map(function (f, idx) {
+                return (
+                  '<tr class="border-t border-[#263242]">' +
+                  '<td class="px-3 py-2 font-mono text-[#94a3b8]">' + (idx + 1) + '</td>' +
+                  '<td class="px-3 py-2"><span class="rounded border border-[#263242] bg-[#17212c] px-1.5 py-0.5 font-mono text-[11px] text-[#38bdf8]">' + escapeHtml(f.category) + '</span></td>' +
+                  '<td class="px-3 py-2 text-[#cbd5e1]">' + escapeHtml(f.label) + '</td>' +
+                  '<td class="px-3 py-2 font-mono text-[#fcd34d] break-all">' + escapeHtml(f.text) + '</td>' +
+                  '</tr>'
+                );
+              })
+              .join('');
+          }
+
+          resultsEl.innerHTML =
+            '<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">' +
+              '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">' +
+                '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Blind Compliance Score</p>' +
+                '<div class="mt-1 flex items-baseline gap-2">' +
+                  '<span class="text-2xl font-bold text-[#f8fafc]">' + res.score + '/100</span>' +
+                  '<span class="rounded border px-2 py-0.5 text-[11px] font-semibold ' + tier.cls + '">' + tier.label + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">' +
+                '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Flagged Identifiers</p>' +
+                '<p class="mt-1 text-2xl font-bold text-[#f8fafc]">' + res.findings.length + '</p>' +
+                '<p class="text-[11px] text-[#94a3b8]">Across ' + Object.keys(res.categoryCounts).length + ' risk categories</p>' +
+              '</div>' +
+              '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">' +
+                '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Sanitized Output Ready</p>' +
+                '<p class="mt-1 text-2xl font-bold text-[#10b981]">100% Local</p>' +
+                '<p class="text-[11px] text-[#94a3b8]">Zero network requests executed</p>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">' +
+              '<div class="min-w-0 rounded-lg border border-[#263242] bg-[#0e141b] p-4">' +
+                '<h3 class="text-xs font-semibold uppercase tracking-wider text-[#94a3b8]">Highlighted Leak Inspection</h3>' +
+                '<pre class="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-[#e6edf3]">' + res.highlightedHtml + '</pre>' +
+              '</div>' +
+              '<div class="min-w-0 rounded-lg border border-[#263242] bg-[#0e141b] p-4">' +
+                '<h3 class="text-xs font-semibold uppercase tracking-wider text-[#34d399]">Sanitized Blind Preview</h3>' +
+                '<pre class="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-[#cbd5e1]">' + escapeHtml(res.cleanText) + '</pre>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="rounded-lg border border-[#263242] bg-[#0e141b] p-4">' +
+              '<h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-[#94a3b8]">Itemized Compliance Findings</h3>' +
+              '<div class="table-scroll-wrap">' +
+                '<table class="w-full min-w-[520px] text-left text-xs">' +
+                  '<thead class="bg-[#17212c] text-[#94a3b8]">' +
+                    '<tr><th class="px-3 py-2">#</th><th class="px-3 py-2">Category</th><th class="px-3 py-2">Rule Triggered</th><th class="px-3 py-2">Detected Span</th></tr>' +
+                  '</thead>' +
+                  '<tbody>' + findingsRows + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>';
+        } else {
+          // Evaluator Batch Redaction Mode
+          var blocks = raw
+            .split(/\n\s*---+\s*\n/g)
+            .map(function (b) { return b.trim(); })
+            .filter(Boolean);
+          if (blocks.length === 0) blocks = [raw.trim()];
+
+          var cleanChunks = [];
+          var summaryRows = [];
+          var keyRows = [];
+          var totalRedactions = 0;
+          var scoreSum = 0;
+          lastFindings = [];
+
+          for (var bIdx = 0; bIdx < blocks.length; bIdx += 1) {
+            var numStr = String(bIdx + 1);
+            while (numStr.length < 3) numStr = '0' + numStr;
+            var candId = 'CAND-' + numStr;
+            var blockRes = scanDocumentBlock(blocks[bIdx], rules);
+            totalRedactions += blockRes.findings.length;
+            scoreSum += blockRes.score;
+
+            cleanChunks.push('=== BLIND PACKET ' + candId + ' ===\n' + blockRes.cleanText);
+
+            summaryRows.push(
+              '<tr class="border-t border-[#263242]">' +
+                '<td class="px-3 py-2 font-mono font-semibold text-[#38bdf8]">' + candId + '</td>' +
+                '<td class="px-3 py-2 text-[#cbd5e1]">' + blockRes.findings.length + ' masked</td>' +
+                '<td class="px-3 py-2 font-mono text-[#e6edf3]">' + blockRes.score + '/100</td>' +
+                '<td class="px-3 py-2 text-[#94a3b8]">' +
+                  escapeHtml(Object.keys(blockRes.categoryCounts).map(function (k) { return k + ':' + blockRes.categoryCounts[k]; }).join(', ') || 'Clean') +
+                '</td>' +
+              '</tr>'
+            );
+
+            keyRows.push(
+              '<tr class="border-t border-[#263242]">' +
+                '<td class="px-3 py-2 font-mono font-semibold text-[#10b981]">' + candId + '</td>' +
+                '<td class="px-3 py-2 text-[#e6edf3]">' + escapeHtml(blockRes.detectedName) + '</td>' +
+                '<td class="px-3 py-2 text-[#94a3b8]">Local RAM Only (Never Uploaded)</td>' +
+              '</tr>'
+            );
+
+            blockRes.findings.forEach(function (f, idx) {
+              lastFindings.push({
+                docId: candId,
+                index: idx + 1,
+                category: f.category,
+                label: f.label,
+                matchedText: f.text,
+                weight: f.weight
+              });
+            });
+          }
+
+          lastCleanText = cleanChunks.join('\n\n---\n\n');
+          var avgScore = blocks.length > 0 ? Math.round(scoreSum / blocks.length) : 100;
+
+          resultsEl.innerHTML =
+            '<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">' +
+              '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">' +
+                '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Documents Batch Processed</p>' +
+                '<p class="mt-1 text-2xl font-bold text-[#f8fafc]">' + blocks.length + '</p>' +
+                '<p class="text-[11px] text-[#94a3b8]">Assigned CAND-001..N blind IDs</p>' +
+              '</div>' +
+              '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">' +
+                '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Total PII Spans Masked</p>' +
+                '<p class="mt-1 text-2xl font-bold text-[#34d399]">' + totalRedactions + '</p>' +
+                '<p class="text-[11px] text-[#94a3b8]">Pre-redaction avg score: ' + avgScore + '/100</p>' +
+              '</div>' +
+              '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">' +
+                '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Packet Export Status</p>' +
+                '<p class="mt-1 text-2xl font-bold text-[#38bdf8]">Ready</p>' +
+                '<p class="text-[11px] text-[#94a3b8]">Clean TXT &amp; Audit CSV generated</p>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">' +
+              '<div class="min-w-0 rounded-lg border border-[#263242] bg-[#0e141b] p-4">' +
+                '<h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94a3b8]">Batch Redaction Summary</h3>' +
+                '<div class="table-scroll-wrap">' +
+                  '<table class="w-full min-w-[420px] text-left text-xs">' +
+                    '<thead class="bg-[#17212c] text-[#94a3b8]"><tr><th class="px-3 py-2">Blind ID</th><th class="px-3 py-2">Masked</th><th class="px-3 py-2">Pre-Score</th><th class="px-3 py-2">Categories</th></tr></thead>' +
+                    '<tbody>' + summaryRows.join('') + '</tbody>' +
+                  '</table>' +
+                '</div>' +
+              '</div>' +
+              '<div class="min-w-0 rounded-lg border border-[#263242] bg-[#0e141b] p-4">' +
+                '<h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-[#10b981]">Coordinator Blind Key Map</h3>' +
+                '<div class="table-scroll-wrap">' +
+                  '<table class="w-full min-w-[380px] text-left text-xs">' +
+                    '<thead class="bg-[#17212c] text-[#94a3b8]"><tr><th class="px-3 py-2">Blind ID</th><th class="px-3 py-2">Detected Name</th><th class="px-3 py-2">Custody</th></tr></thead>' +
+                    '<tbody>' + keyRows.join('') + '</tbody>' +
+                  '</table>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="min-w-0 rounded-lg border border-[#263242] bg-[#0e141b] p-4">' +
+              '<h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-[#38bdf8]">Clean Anonymized Batch Packet</h3>' +
+              '<pre class="max-h-96 overflow-y-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-[#cbd5e1]">' + escapeHtml(lastCleanText) + '</pre>' +
+            '</div>';
+        }
+      }
+
+      function setMode(nextMode) {
+        activeMode = nextMode;
+        modeButtons.forEach(function (btn) {
+          var isMatch = btn.getAttribute('data-mode') === nextMode;
+          if (isMatch) {
+            btn.classList.remove('border-[#263242]', 'bg-[#17212c]', 'text-[#cbd5e1]', 'font-medium');
+            btn.classList.add('border-[#38bdf8]', 'bg-[#38bdf8]/15', 'text-[#38bdf8]', 'font-semibold');
+          } else {
+            btn.classList.remove('border-[#38bdf8]', 'bg-[#38bdf8]/15', 'text-[#38bdf8]', 'font-semibold');
+            btn.classList.add('border-[#263242]', 'bg-[#17212c]', 'text-[#cbd5e1]', 'font-medium');
+          }
+        });
+
+        if (helperEl) {
+          if (nextMode === 'submitter') {
+            helperEl.innerHTML =
+              '<strong>Submitter Pre-Check Mode:</strong> Scans one draft for identifying headers, emails, phone numbers, addresses, university names, graduation years, and demographic proxy words, highlighting leaks inline with a 0–100 Blind Compliance Score.';
+          } else {
+            helperEl.innerHTML =
+              '<strong>Evaluator Batch Redaction Mode:</strong> Processes multiple resumes separated by <code>---</code> or imported <code>.txt</code> files, assigns reversible <code>CAND-001</code> blind IDs, masks PII locally, and builds an exportable review packet.';
+          }
+        }
+
+        if (docInput) {
+          var currentVal = docInput.value.trim();
+          if (nextMode === 'evaluator' && (currentVal === SINGLE_SAMPLE.trim() || currentVal === '')) {
+            docInput.value = BATCH_SAMPLE;
+          } else if (nextMode === 'submitter' && (currentVal === BATCH_SAMPLE.trim() || currentVal === '')) {
+            docInput.value = SINGLE_SAMPLE;
+          }
+        }
+
+        renderAnalysis();
+      }
+
+      function triggerDownload(filename, content, mimeType) {
+        var blob = new Blob([content], { type: mimeType });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      modeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(btn.getAttribute('data-mode') || 'submitter');
+        });
+      });
+
+      if (runBtn) {
+        runBtn.addEventListener('click', renderAnalysis);
+      }
+
+      if (maskStyleSelect) {
+        maskStyleSelect.addEventListener('change', renderAnalysis);
+      }
+
+      document.querySelectorAll('.rule-toggle').forEach(function (cb) {
+        cb.addEventListener('change', renderAnalysis);
+      });
+
+      if (loadSampleBtn) {
+        loadSampleBtn.addEventListener('click', function () {
+          if (docInput) {
+            docInput.value = activeMode === 'evaluator' ? BATCH_SAMPLE : SINGLE_SAMPLE;
+            renderAnalysis();
+          }
+        });
+      }
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          if (docInput) {
+            docInput.value = '';
+            renderAnalysis();
+          }
+        });
+      }
+
+      if (fileUpload) {
+        fileUpload.addEventListener('change', function (evt) {
+          var files = evt.target && evt.target.files ? Array.from(evt.target.files) : [];
+          if (files.length === 0) return;
+          var loaded = [];
+          var doneCount = 0;
+          files.forEach(function (file, idx) {
+            var reader = new FileReader();
+            reader.onload = function (e) {
+              loaded[idx] = String((e.target && e.target.result) || '').trim();
+              doneCount += 1;
+              if (doneCount === files.length && docInput) {
+                docInput.value = loaded.filter(Boolean).join('\n---\n');
+                if (files.length > 1) {
+                  setMode('evaluator');
+                } else {
+                  renderAnalysis();
+                }
+              }
+            };
+            reader.readAsText(file);
+          });
+        });
+      }
+
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          if (!lastCleanText) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(lastCleanText).then(function () {
+              var orig = copyBtn.textContent;
+              copyBtn.textContent = 'Copied!';
+              setTimeout(function () { copyBtn.textContent = orig; }, 1400);
+            });
+          }
+        });
+      }
+
+      if (dlTxtBtn) {
+        dlTxtBtn.addEventListener('click', function () {
+          if (!lastCleanText) return;
+          triggerDownload('blind-redacted-packet.txt', lastCleanText, 'text/plain;charset=utf-8');
+        });
+      }
+
+      if (dlCsvBtn) {
+        dlCsvBtn.addEventListener('click', function () {
+          var rows = [['Document_ID', 'Finding_Index', 'Category', 'Rule_Label', 'Detected_Text', 'Risk_Weight']];
+          lastFindings.forEach(function (f) {
+            rows.push([
+              f.docId,
+              String(f.index),
+              f.category,
+              f.label,
+              f.matchedText,
+              String(f.weight)
+            ]);
+          });
+          var csv = rows
+            .map(function (r) {
+              return r
+                .map(function (cell) {
+                  return '"' + String(cell).replace(/"/g, '""') + '"';
+                })
+                .join(',');
+            })
+            .join('\n');
+          triggerDownload('blind-compliance-audit.csv', csv, 'text/csv;charset=utf-8');
+        });
+      }
+
+      if (docInput && !docInput.value.trim()) {
+        docInput.value = SINGLE_SAMPLE;
+      }
+      renderAnalysis();
+    })();
+  </script>
+</ToolLayout>

@@ -1,0 +1,1122 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+
+export const toolMeta = {
+  slug: 'batch-candidate-rubric-matrix',
+  title: '1:N Batch Candidate & Essay Rubric Comparison Matrix',
+  shortDescription:
+    'Cross-score up to 10 resumes or student essays against 1 job description or rubric simultaneously in browser RAM with weighted match scores and PII violation flags.',
+  category: 'Batch Scoring & Decision Matrices',
+  badge: '1:N Matrix (Up to 10)',
+  modes: ['HR JD vs Resumes Matrix', 'Academic Rubric vs Essays Matrix'],
+  workflowType: '1:N Multi-Data Batch Analysis',
+  affiliateCategory: 'edtech' as const,
+};
+
+const faqItems = [
+  {
+    question: 'Why use a 1:N comparison matrix instead of pasting documents one by one into a chatbot?',
+    answer:
+      'Linear chat interfaces drift in grading generosity between the first and tenth document, forget exact rubric weights, and upload confidential candidate or student records to external cloud servers. This 1:N matrix applies identical deterministic keyword weights, knockout rules, and blind-compliance checks across up to 10 submissions simultaneously inside local browser RAM.',
+  },
+  {
+    question: 'Is this tool safe for FERPA-protected student essays and GDPR-regulated resumes?',
+    answer:
+      'Yes. All criteria parsing, weighted coverage math, knockout evaluation, PII flag scanning, and CSV/Markdown exporting occur exclusively inside your browser tab with zero external API transmissions.',
+  },
+  {
+    question: 'How does the weighted scoring and knockout logic calculate final rankings?',
+    answer:
+      'Each rubric row carries a configurable weight and keyword cluster. A submission earns proportional credit for matched terms in each row normalized against total rubric weight (0 to 100 scale), while missing any mandatory knockout term or falling below the minimum word threshold triggers an explicit FAIL flag alongside the numerical score.',
+  },
+  {
+    question: 'What does the Blind PII Flag column detect across batch submissions?',
+    answer:
+      'When enabled, the scanner inspects every resume or essay for unredacted email addresses, phone numbers, demographic proxy phrases (such as explicit pronouns or dates of birth), and identity header patterns so coordinators know immediately which submissions still expose personal identifiers.',
+  },
+];
+---
+
+<ToolLayout
+  title={toolMeta.title}
+  description={toolMeta.shortDescription}
+  category={toolMeta.category}
+  slug={toolMeta.slug}
+  affiliateCategory="edtech"
+  faqItems={faqItems}
+  isToolPage={true}
+>
+  <section class="rounded-xl border border-[#263242] bg-[#111820] p-5 sm:p-7">
+    <div class="flex flex-col gap-3 border-b border-[#263242] pb-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded border border-[#10b981]/40 bg-[#10b981]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#34d399]">
+          100% Local RAM Execution
+        </span>
+        <span class="rounded border border-[#263242] bg-[#17212c] px-2.5 py-0.5 text-[11px] font-mono text-[#94a3b8]">
+          {toolMeta.badge}
+        </span>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-[#f8fafc] sm:text-3xl">
+        {toolMeta.title}
+      </h1>
+      <p class="max-w-3xl text-sm leading-relaxed text-[#94a3b8]">
+        Evaluate up to 10 resumes or student essays side-by-side against a single weighted job description or grading
+        rubric. Spot missing requirements, knockout failures, and unmasked PII leaks locally with instant CSV export.
+      </p>
+    </div>
+
+    <!-- Preset Workflow Switcher -->
+    <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap gap-2" role="tablist" aria-label="Matrix Mode">
+        <button
+          type="button"
+          data-qa-mode-toggle
+          data-mode="hr"
+          class="rounded-lg border border-[#38bdf8] bg-[#38bdf8]/15 px-3.5 py-2 text-xs font-semibold text-[#38bdf8] transition-colors"
+        >
+          1. HR JD vs Resumes Matrix
+        </button>
+        <button
+          type="button"
+          data-qa-mode-toggle
+          data-mode="academic"
+          class="rounded-lg border border-[#263242] bg-[#17212c] px-3.5 py-2 text-xs font-medium text-[#cbd5e1] hover:border-[#38bdf8]/50 transition-colors"
+        >
+          2. Academic Rubric vs Essays Matrix
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="btn-load-preset"
+          class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#cbd5e1] hover:border-[#38bdf8]/40 hover:text-white transition-colors"
+        >
+          Load Mode Preset
+        </button>
+        <button
+          type="button"
+          id="btn-clear-submissions"
+          class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#94a3b8] hover:text-white transition-colors"
+        >
+          Clear Submissions
+        </button>
+      </div>
+    </div>
+
+    <p id="mode-helper-banner" class="mt-3 rounded-lg border border-[#263242] bg-[#17212c]/70 px-3.5 py-2.5 text-xs text-[#cbd5e1]">
+      <strong>HR JD vs Resumes Matrix:</strong> Compare up to 10 candidate resumes against weighted skill clusters,
+      mandatory knockout qualifications, and blind-hiring PII compliance checks.
+    </p>
+
+    <!-- Anchor Specification & Weighted Rubric -->
+    <div class="mt-5 rounded-xl border border-[#263242] bg-[#0e141b] p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <h2 class="text-sm font-bold text-[#f8fafc]" id="anchor-heading">
+          Step 1: Anchor Job Description &amp; Weighted Criteria
+        </h2>
+        <label class="flex items-center gap-2 text-xs text-[#cbd5e1] cursor-pointer">
+          <input id="toggle-pii-scan" type="checkbox" checked class="accent-[#10b981]" />
+          <span>Flag Unredacted PII Leaks</span>
+        </label>
+      </div>
+
+      <textarea
+        id="anchor-text"
+        rows="3"
+        spellcheck="false"
+        placeholder="Paste the Job Description or Assignment Prompt summary here..."
+        class="w-full rounded-lg border border-[#263242] bg-[#111820] p-3 text-xs leading-relaxed text-[#e6edf3] placeholder-[#64748b] focus:border-[#38bdf8] focus:outline-none"
+      ></textarea>
+
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[#94a3b8]">Weighted Rubric Rows (Name, Keywords, Weight)</span>
+          <button
+            type="button"
+            id="btn-add-criterion"
+            class="rounded border border-[#263242] bg-[#17212c] px-2.5 py-1 text-[11px] font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors"
+          >
+            + Add Criterion
+          </button>
+        </div>
+        <div id="criteria-list" class="space-y-2"></div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label for="knockout-input" class="block text-xs font-medium text-[#cbd5e1]">
+            Mandatory Knockout Terms (comma-separated)
+          </label>
+          <input
+            id="knockout-input"
+            type="text"
+            placeholder="e.g., typescript, kubernetes"
+            class="mt-1 w-full rounded-lg border border-[#263242] bg-[#111820] px-3 py-2 text-xs text-[#e6edf3] focus:border-[#38bdf8] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label for="min-words-input" class="block text-xs font-medium text-[#cbd5e1]">
+            Minimum Word Threshold
+          </label>
+          <input
+            id="min-words-input"
+            type="number"
+            min="0"
+            max="5000"
+            value="25"
+            class="mt-1 w-full rounded-lg border border-[#263242] bg-[#111820] px-3 py-2 text-xs text-[#e6edf3] focus:border-[#38bdf8] focus:outline-none"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- 1:N Multi-Submission Slots (Up to 10) -->
+    <div class="mt-5 rounded-xl border border-[#263242] bg-[#0e141b] p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-sm font-bold text-[#f8fafc]" id="submissions-heading">
+            Step 2: Batch Submissions (Up to 10)
+          </h2>
+          <span
+            id="submission-counter"
+            class="rounded border border-[#263242] bg-[#17212c] px-2 py-0.5 font-mono text-[11px] text-[#38bdf8]"
+          >
+            4 / 10 Slots
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="btn-add-submission"
+            class="rounded-md border border-[#10b981]/40 bg-[#10b981]/10 px-3 py-1.5 text-xs font-semibold text-[#34d399] hover:bg-[#10b981]/20 transition-colors"
+          >
+            + Add Slot
+          </button>
+          <button
+            type="button"
+            id="btn-toggle-bulk"
+            class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#cbd5e1] hover:border-[#38bdf8]/50 transition-colors"
+          >
+            Bulk Import (---)
+          </button>
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors">
+            <span>Upload .txt Files</span>
+            <input id="batch-file-upload" type="file" accept=".txt,.md" multiple class="sr-only" />
+          </label>
+        </div>
+      </div>
+
+      <div id="bulk-import-box" class="hidden rounded-lg border border-[#263242] bg-[#111820] p-3 space-y-2">
+        <p class="text-xs text-[#94a3b8]">
+          Paste up to 10 resumes or essays separated by <code class="text-[#38bdf8]">---</code> on its own line:
+        </p>
+        <textarea
+          id="bulk-paste-area"
+          rows="5"
+          placeholder="Document 1...&#10;---&#10;Document 2..."
+          class="w-full rounded border border-[#263242] bg-[#0e141b] p-2.5 font-mono text-xs text-[#e6edf3] focus:border-[#38bdf8] focus:outline-none"
+        ></textarea>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            id="btn-apply-bulk"
+            class="rounded bg-[#38bdf8] px-3 py-1.5 text-xs font-semibold text-[#082f49] hover:bg-[#7dd3fc] transition-colors"
+          >
+            Load Into Matrix Slots
+          </button>
+        </div>
+      </div>
+
+      <div id="submissions-grid" class="grid grid-cols-1 gap-3 md:grid-cols-2"></div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <button
+        type="button"
+        data-qa-run
+        class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#10b981] px-5 py-2.5 text-xs font-bold text-[#052e16] hover:bg-[#34d399] transition-colors"
+      >
+        <span>Compute 1:N Comparison Matrix</span>
+      </button>
+
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          id="btn-copy-md"
+          class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-2 text-xs font-medium text-[#e6edf3] hover:border-[#38bdf8]/50 transition-colors"
+        >
+          Copy Markdown Matrix
+        </button>
+        <button
+          type="button"
+          id="btn-download-csv"
+          class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-2 text-xs font-medium text-[#fbbf24] hover:border-[#f59e0b]/50 transition-colors"
+        >
+          Download Matrix .CSV
+        </button>
+        <button
+          type="button"
+          id="btn-download-txt"
+          class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-2 text-xs font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors"
+        >
+          Download Report .TXT
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Container -->
+    <div data-qa-results id="qa-results-panel" class="mt-6 space-y-5">
+      <div class="rounded-lg border border-[#263242] bg-[#0e141b] p-4 text-xs text-[#94a3b8]">
+        Initializing local 1:N comparison matrix...
+      </div>
+    </div>
+  </section>
+
+  <!-- 750+ Word Educational Documentation & AdSense Value Layer -->
+  <article
+    data-qa-guide
+    class="prose-guide mt-10 rounded-xl border border-[#263242] bg-[#111820] p-6 sm:p-8"
+  >
+    <h2>Why 1:N Scoring Matrices Outperform Single-Prompt Chat Windows</h2>
+    <p>
+      Real hiring triage and academic grading never happen in a vacuum of one document at a time. A recruiter screens
+      eight to ten shortlisted resumes against the same role criteria; a teaching assistant or professor evaluates
+      dozens of student essays against one shared assignment rubric; a procurement lead compares vendor proposals
+      against mandatory compliance clauses.
+    </p>
+    <p>
+      Attempting that 1:N comparison inside a conversational AI window introduces three well-documented failure modes:
+      context window dilution (scores drift upward or downward as more documents enter the thread), unrepeatable
+      arithmetic (weighted rubric points fluctuate across runs), and privacy violations when candidate PII or
+      FERPA-protected student submissions cross external API boundaries. This utility resolves all three flaws by
+      executing deterministic weighted tokenization, knockout screening, and PII exposure auditing across up to 10
+      submissions simultaneously inside browser memory.
+    </p>
+
+    <h3>Weighted Scoring &amp; Knockout Mathematical Formula</h3>
+    <p>
+      For every configured rubric row <em>i</em> with user-defined weight <em>w<sub>i</sub></em> and target keyword list
+      <em>K<sub>i</sub></em>, the engine tokenizes each submission into normalized lowercase terms and multi-word
+      phrases, then counts matched rubric terms <em>m<sub>i</sub></em>. To keep scores well-calibrated across realistic
+      documents (where hitting all core concepts in a criterion demonstrates proficiency without requiring literal
+      keyword stuffing), row coverage scales cleanly up to full credit once the target term set is covered, and the
+      final weighted score on a 0–100 scale is calculated as:
+    </p>
+    <pre><code>WeightedScore = Round( 100 * Sum( w_i * min(1, matched_i / targetTerms_i) ) / Sum(w_i) )</code></pre>
+    <p>
+      In parallel, mandatory <strong>Knockout Terms</strong> and the <strong>Minimum Word Threshold</strong> run as
+      hard binary gates. A candidate who achieves a 75% weighted match on secondary skills but misses a mandatory
+      certification or language requirement is immediately flagged as <code>FAIL</code> in the Knockout column rather
+      than silently blending into the shortlist.
+    </p>
+
+    <h2>Two-Way Industry Workflows: HR Screening vs. FERPA Academic Grading</h2>
+    <div class="table-scroll-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>HR JD vs. Resumes Mode</th>
+            <th>Academic Rubric vs. Essays Mode</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Anchor Input</strong></td>
+            <td>1 Job Description + weighted technical/domain criteria</td>
+            <td>1 Assignment Prompt + analytical rubric dimensions</td>
+          </tr>
+          <tr>
+            <td><strong>Batch Entries (1:N)</strong></td>
+            <td>Up to 10 resumes (slots, <code>---</code> delimiter, or <code>.txt</code> files)</td>
+            <td>Up to 10 student essays or lab reflection drafts</td>
+          </tr>
+          <tr>
+            <td><strong>Knockout Gate</strong></td>
+            <td>Non-negotiable stack skills, security clearance, or minimum depth</td>
+            <td>Required primary sources, methodology terms, minimum word count</td>
+          </tr>
+          <tr>
+            <td><strong>Blind / Privacy Guard</strong></td>
+            <td>Flags email, phone, and gender/age proxy leaks (GDPR / EEO)</td>
+            <td>Flags student names, IDs, and contact info (FERPA compliance)</td>
+          </tr>
+          <tr>
+            <td><strong>Audit Export</strong></td>
+            <td>Sortable shortlist matrix CSV + Markdown summary</td>
+            <td>LMS-ready score breakdown CSV + rubric hit/miss diagnostic</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Interpreting Missing Keywords &amp; Avoiding False Negatives</h2>
+    <p>
+      Deterministic lexical matching provides complete transparency—you always see the exact terms matched and missed
+      for every candidate or student—yet keyword synonyms occasionally vary across industries (for example,
+      <code>Postgres</code> versus <code>PostgreSQL</code>, or <code>k8s</code> versus <code>Kubernetes</code>). Adding
+      both common aliases inside a rubric row's comma-separated keyword list improves recall immediately while keeping
+      scoring 100% deterministic, fast, and auditable across hiring committees or teaching teams.
+    </p>
+
+    <h3>Worked Scoring Example: Shortlist Calibration</h3>
+    <p>
+      Suppose an engineering rubric assigns weight <code>35</code> to Backend Languages (target threshold 4 terms),
+      weight <code>30</code> to Cloud &amp; Orchestration (target threshold 3 terms), weight <code>20</code> to Data
+      &amp; Performance (target threshold 3 terms), and weight <code>15</code> to Security &amp; Testing (target
+      threshold 3 terms), with mandatory knockout terms <code>typescript, kubernetes</code>. A candidate hitting 4 of
+      4 backend terms, 2 of 3 cloud terms, 3 of 3 data terms, and 2 of 3 security terms receives
+      <code>(35*1.0 + 30*0.67 + 20*1.0 + 15*0.67) / 100 = 85</code> out of 100 alongside a <code>PASS</code>
+      knockout status. Meanwhile, a candidate scoring 78 overall who omits <code>kubernetes</code> is immediately flagged
+      <code>FAIL</code> so recruiters never waste interview slots on non-compliant submissions.
+    </p>
+
+    <h3>Using Bulk Import &amp; Multi-File Upload for Large Cohorts</h3>
+    <p>
+      Instead of copying ten submissions individually, click <strong>Bulk Import (---)</strong> to paste up to ten
+      resumes or student essays separated by three hyphens on a single line, or select multiple local
+      <code>.txt</code> and <code>.md</code> files directly via <strong>Upload .txt Files</strong>. Once scored,
+      click <strong>Download Matrix .CSV</strong> to archive an auditable decision table in your ATS or LMS gradebook.
+    </p>
+
+    <h2>Frequently Asked Questions</h2>
+    <div class="space-y-3 mt-4">
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[0].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[0].answer}</p>
+      </details>
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[1].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[1].answer}</p>
+      </details>
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[2].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[2].answer}</p>
+      </details>
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[3].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[3].answer}</p>
+      </details>
+    </div>
+  </article>
+
+  <script is:inline>
+    (function () {
+      var PRESETS = {
+        hr: {
+          anchorText:
+            'Senior Backend Platform Engineer: Own TypeScript and Go microservices, PostgreSQL query tuning, Kubernetes production rollouts, and observable CI/CD latency SLAs.',
+          knockout: 'typescript, kubernetes',
+          minWords: 22,
+          criteria: [
+            { name: 'Backend & Languages', keywords: 'typescript, go, golang, node.js, python, microservices, api', weight: 35 },
+            { name: 'Cloud & Orchestration', keywords: 'kubernetes, k8s, docker, aws, terraform, ci/cd', weight: 30 },
+            { name: 'Data & Performance', keywords: 'postgresql, postgres, redis, latency, sla, indexing', weight: 20 },
+            { name: 'Security & Testing', keywords: 'oauth, rbac, playwright, integration tests, observability', weight: 15 }
+          ],
+          submissions: [
+            {
+              label: 'Candidate A-01 (Strong Match)',
+              text:
+                'Architected TypeScript and Go microservices deployed on Kubernetes (AWS EKS) with Terraform and CI/CD pipelines. Tuned PostgreSQL indexing and Redis caching to cut p99 API latency by 44% under 99.98% SLA. Implemented RBAC, OAuth, and integration tests across 14 services.'
+            },
+            {
+              label: 'Candidate A-02 (PII Leak + Partial)',
+              text:
+                'Contact: jordan.lee@gmail.com | +1 (415) 555-0142 | Pronouns: he/him. Built TypeScript APIs with Node.js and Docker containers, managed Postgres schemas, and improved monitoring observability. Deployed staging workloads on Kubernetes clusters.'
+            },
+            {
+              label: 'Candidate A-03 (Knockout Miss)',
+              text:
+                'Senior Python and Django engineer with 7 years optimizing PostgreSQL reporting queries, Redis queues, and REST API security. Automated Docker testing suites and improved database indexing throughput across legacy billing jobs.'
+            },
+            {
+              label: 'Candidate A-04 (Career Switcher)',
+              text:
+                'Full-stack developer migrating from Node.js monoliths into TypeScript microservices, Docker builds, and CI/CD automation. Familiar with PostgreSQL queries, OAuth flows, and introductory Kubernetes manifests.'
+            }
+          ]
+        },
+        academic: {
+          anchorText:
+            'Policy Analysis Essay Rubric: Argue a clear thesis backed by primary empirical evidence, address counterarguments, apply course concepts (algorithmic accountability, disparate impact, audit trail), and cite at least two peer-reviewed studies.',
+          knockout: 'thesis, evidence',
+          minWords: 24,
+          criteria: [
+            { name: 'Thesis & Causal Argument', keywords: 'thesis, argue, causal, mechanism, framework', weight: 30 },
+            { name: 'Empirical Evidence & Citations', keywords: 'evidence, dataset, study, empirical, citation, benchmark', weight: 30 },
+            { name: 'Course Policy Terminology', keywords: 'algorithmic accountability, disparate impact, audit trail, governance, transparency', weight: 25 },
+            { name: 'Counterargument & Scope', keywords: 'counterargument, limitation, trade-off, mitigation, oversight', weight: 15 }
+          ],
+          submissions: [
+            {
+              label: 'Essay S-101 (Exemplar)',
+              text:
+                'Our central thesis argues that municipal hiring algorithms require a verifiable audit trail and independent disparate impact testing. Empirical evidence from a 2024 benchmark dataset study shows opaque scoring models amplify proxy bias unless governance transparency and human oversight counterarguments are addressed via formal trade-off analysis.'
+            },
+            {
+              label: 'Essay S-102 (FERPA PII Leak)',
+              text:
+                'Student Name: Maya Lin | Student ID: 2026-8841 | maya.lin@university.edu. This paper presents a thesis supported by empirical dataset evidence examining disparate impact and algorithmic accountability in public benefits allocation, though limited governance citations appear in the counterargument section.'
+            },
+            {
+              label: 'Essay S-103 (Missing Evidence)',
+              text:
+                'This essay presents a thesis about fairness and transparency in modern hiring systems. It discusses algorithmic accountability and governance oversight concepts conceptually, acknowledging potential trade-offs in automated policy workflows.'
+            },
+            {
+              label: 'Essay S-104 (Short Draft)',
+              text:
+                'Algorithms can create disparate impact without oversight. More evidence is needed to measure transparency.'
+            }
+          ]
+        }
+      };
+
+      var MAX_SUBMISSIONS = 10;
+      var activeMode = 'hr';
+      var criteriaState = [];
+      var submissionsState = [];
+      var lastComputedRows = [];
+      var lastMarkdown = '';
+      var lastReportText = '';
+
+      var modeButtons = document.querySelectorAll('[data-qa-mode-toggle]');
+      var helperEl = document.getElementById('mode-helper-banner');
+      var anchorHeading = document.getElementById('anchor-heading');
+      var anchorTextEl = document.getElementById('anchor-text');
+      var criteriaListEl = document.getElementById('criteria-list');
+      var knockoutEl = document.getElementById('knockout-input');
+      var minWordsEl = document.getElementById('min-words-input');
+      var piiScanToggle = document.getElementById('toggle-pii-scan');
+      var subGridEl = document.getElementById('submissions-grid');
+      var subCounterEl = document.getElementById('submission-counter');
+      var addSubBtn = document.getElementById('btn-add-submission');
+      var addCritBtn = document.getElementById('btn-add-criterion');
+      var loadPresetBtn = document.getElementById('btn-load-preset');
+      var clearSubsBtn = document.getElementById('btn-clear-submissions');
+      var toggleBulkBtn = document.getElementById('btn-toggle-bulk');
+      var bulkBoxEl = document.getElementById('bulk-import-box');
+      var bulkPasteEl = document.getElementById('bulk-paste-area');
+      var applyBulkBtn = document.getElementById('btn-apply-bulk');
+      var batchUploadEl = document.getElementById('batch-file-upload');
+      var runBtn = document.querySelector('[data-qa-run]');
+      var resultsEl = document.getElementById('qa-results-panel');
+      var copyMdBtn = document.getElementById('btn-copy-md');
+      var dlCsvBtn = document.getElementById('btn-download-csv');
+      var dlTxtBtn = document.getElementById('btn-download-txt');
+      var activeSort = 'score_desc';
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function clonePreset(modeKey) {
+        var preset = PRESETS[modeKey] || PRESETS.hr;
+        criteriaState = preset.criteria.map(function (c) {
+          return { name: c.name, keywords: c.keywords, weight: c.weight };
+        });
+        submissionsState = preset.submissions.map(function (s) {
+          return { label: s.label, text: s.text };
+        });
+        if (anchorTextEl) anchorTextEl.value = preset.anchorText;
+        if (knockoutEl) knockoutEl.value = preset.knockout;
+        if (minWordsEl) minWordsEl.value = String(preset.minWords);
+      }
+
+      function renderCriteriaEditor() {
+        if (!criteriaListEl) return;
+        criteriaListEl.innerHTML = criteriaState
+          .map(function (c, idx) {
+            return (
+              '<div class="grid grid-cols-1 gap-2 sm:grid-cols-12 rounded-lg border border-[#263242] bg-[#111820] p-2.5">' +
+                '<input type="text" data-crit-field="name" data-crit-idx="' + idx + '" value="' + escapeHtml(c.name) + '" placeholder="Criterion Name" class="sm:col-span-4 rounded border border-[#263242] bg-[#17212c] px-2.5 py-1.5 text-xs text-[#e6edf3] focus:border-[#38bdf8] focus:outline-none" />' +
+                '<input type="text" data-crit-field="keywords" data-crit-idx="' + idx + '" value="' + escapeHtml(c.keywords) + '" placeholder="comma, separated, keywords" class="sm:col-span-5 rounded border border-[#263242] bg-[#17212c] px-2.5 py-1.5 font-mono text-xs text-[#e6edf3] focus:border-[#38bdf8] focus:outline-none" />' +
+                '<div class="sm:col-span-3 flex items-center gap-2">' +
+                  '<input type="number" min="1" max="100" data-crit-field="weight" data-crit-idx="' + idx + '" value="' + Number(c.weight || 10) + '" aria-label="Weight" class="w-full rounded border border-[#263242] bg-[#17212c] px-2.5 py-1.5 text-xs text-[#e6edf3] focus:border-[#38bdf8] focus:outline-none" />' +
+                  '<button type="button" data-remove-crit="' + idx + '" class="shrink-0 rounded border border-[#263242] bg-[#17212c] px-2 py-1.5 text-xs text-[#94a3b8] hover:text-[#fca5a5]" title="Remove Criterion">x</button>' +
+                '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+
+        criteriaListEl.querySelectorAll('[data-crit-field]').forEach(function (input) {
+          input.addEventListener('input', function () {
+            var idx = Number(input.getAttribute('data-crit-idx'));
+            var field = input.getAttribute('data-crit-field');
+            if (!criteriaState[idx]) return;
+            if (field === 'weight') {
+              var w = Number(input.value);
+              criteriaState[idx].weight = Number.isFinite(w) && w > 0 ? w : 1;
+            } else {
+              criteriaState[idx][field] = input.value;
+            }
+          });
+        });
+
+        criteriaListEl.querySelectorAll('[data-remove-crit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (criteriaState.length <= 1) return;
+            var idx = Number(btn.getAttribute('data-remove-crit'));
+            criteriaState.splice(idx, 1);
+            renderCriteriaEditor();
+            computeMatrix();
+          });
+        });
+      }
+
+      function renderSubmissionsEditor() {
+        if (!subGridEl) return;
+        if (subCounterEl) {
+          subCounterEl.textContent = submissionsState.length + ' / ' + MAX_SUBMISSIONS + ' Slots';
+        }
+        if (addSubBtn) {
+          addSubBtn.disabled = submissionsState.length >= MAX_SUBMISSIONS;
+          addSubBtn.classList.toggle('opacity-50', submissionsState.length >= MAX_SUBMISSIONS);
+        }
+
+        subGridEl.innerHTML = submissionsState
+          .map(function (sub, idx) {
+            return (
+              '<div class="min-w-0 rounded-lg border border-[#263242] bg-[#111820] p-3 space-y-2">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<input type="text" data-sub-field="label" data-sub-idx="' + idx + '" value="' + escapeHtml(sub.label) + '" class="min-w-0 flex-1 rounded border border-[#263242] bg-[#17212c] px-2.5 py-1 text-xs font-semibold text-[#e6edf3] focus:border-[#38bdf8] focus:outline-none" />' +
+                  '<button type="button" data-remove-sub="' + idx + '" class="shrink-0 rounded border border-[#263242] bg-[#17212c] px-2 py-1 text-[11px] text-[#94a3b8] hover:text-[#fca5a5]">Remove</button>' +
+                '</div>' +
+                '<textarea rows="4" spellcheck="false" data-sub-field="text" data-sub-idx="' + idx + '" placeholder="Paste candidate resume or student essay..." class="w-full rounded border border-[#263242] bg-[#0e141b] p-2.5 font-mono text-[11px] leading-relaxed text-[#cbd5e1] focus:border-[#38bdf8] focus:outline-none">' + escapeHtml(sub.text) + '</textarea>' +
+              '</div>'
+            );
+          })
+          .join('');
+
+        subGridEl.querySelectorAll('[data-sub-field]').forEach(function (el) {
+          el.addEventListener('input', function () {
+            var idx = Number(el.getAttribute('data-sub-idx'));
+            var field = el.getAttribute('data-sub-field');
+            if (submissionsState[idx]) {
+              submissionsState[idx][field] = el.value;
+            }
+          });
+        });
+
+        subGridEl.querySelectorAll('[data-remove-sub]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (submissionsState.length <= 1) return;
+            var idx = Number(btn.getAttribute('data-remove-sub'));
+            submissionsState.splice(idx, 1);
+            renderSubmissionsEditor();
+            computeMatrix();
+          });
+        });
+      }
+
+      function termExists(haystackLower, termLower) {
+        if (!termLower) return false;
+        if (/^[a-z0-9]+$/i.test(termLower)) {
+          var escaped = termLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return new RegExp('\\b' + escaped + '\\b', 'i').test(haystackLower);
+        }
+        return haystackLower.indexOf(termLower) !== -1;
+      }
+
+      function detectPiiFlags(text) {
+        var flags = [];
+        if (/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/.test(text)) flags.push('Email');
+        if (/(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/.test(text)) flags.push('Phone');
+        if (/\b(?:Pronouns?\s*:|she\/her|he\/him|DOB\s*:|Date of Birth|Student\s+(?:Name|ID)\s*:|Candidate\s+Name\s*:)/i.test(text)) {
+          flags.push('Demographic/ID Tag');
+        }
+        if (/https?:\/\/(?:www\.)?(?:linkedin\.com|github\.com)\/[^\s|]+/i.test(text)) flags.push('Profile URL');
+        return flags;
+      }
+
+      function evaluateSubmission(sub, idx, criteria, knockouts, minWords, scanPii) {
+        var text = String(sub.text || '');
+        var lower = text.toLowerCase();
+        var words = text.trim() ? text.trim().split(/\s+/) : [];
+        var wordCount = words.length;
+
+        var totalWeight = 0;
+        var earnedWeight = 0;
+        var matchedAll = [];
+        var missingAll = [];
+        var criterionBreakdown = [];
+
+        criteria.forEach(function (c) {
+          var w = Number(c.weight);
+          if (!Number.isFinite(w) || w <= 0) w = 1;
+          var terms = String(c.keywords || '')
+            .split(',')
+            .map(function (t) { return t.trim().toLowerCase(); })
+            .filter(Boolean);
+          if (terms.length === 0) return;
+
+          totalWeight += w;
+          var hits = [];
+          var misses = [];
+          terms.forEach(function (term) {
+            if (termExists(lower, term)) {
+              hits.push(term);
+              matchedAll.push(term);
+            } else {
+              misses.push(term);
+              missingAll.push(term);
+            }
+          });
+
+          // Target saturation at up to 3 distinct keywords or full term count if smaller
+          var targetDenom = Math.min(terms.length, Math.max(2, Math.ceil(terms.length * 0.5)));
+          var ratio = targetDenom > 0 ? Math.min(1, hits.length / targetDenom) : 0;
+          earnedWeight += w * ratio;
+
+          criterionBreakdown.push({
+            name: c.name || 'Criterion',
+            pct: Math.round(ratio * 100),
+            hits: hits,
+            misses: misses
+          });
+        });
+
+        var weightedScore = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 0;
+        var totalTerms = matchedAll.length + missingAll.length;
+        var keywordCoverage = totalTerms > 0 ? Math.round((matchedAll.length / totalTerms) * 100) : 0;
+
+        var knockoutMisses = [];
+        knockouts.forEach(function (kTerm) {
+          if (!termExists(lower, kTerm)) {
+            knockoutMisses.push(kTerm);
+          }
+        });
+        if (wordCount < minWords) {
+          knockoutMisses.push('Min words < ' + minWords);
+        }
+
+        var knockoutPassed = knockoutMisses.length === 0;
+        var piiFlags = scanPii ? detectPiiFlags(text) : [];
+
+        return {
+          originalIndex: idx,
+          label: sub.label || ('Submission #' + (idx + 1)),
+          wordCount: wordCount,
+          weightedScore: weightedScore,
+          keywordCoverage: keywordCoverage,
+          matchedAll: matchedAll,
+          missingAll: missingAll,
+          criterionBreakdown: criterionBreakdown,
+          knockoutPassed: knockoutPassed,
+          knockoutMisses: knockoutMisses,
+          piiFlags: piiFlags
+        };
+      }
+
+      function sortRows(rows, sortKey) {
+        var copy = rows.slice();
+        copy.sort(function (a, b) {
+          if (sortKey === 'coverage_desc') return b.keywordCoverage - a.keywordCoverage || b.weightedScore - a.weightedScore;
+          if (sortKey === 'blind_first') {
+            return a.piiFlags.length - b.piiFlags.length || b.weightedScore - a.weightedScore;
+          }
+          if (sortKey === 'label_asc') return a.label.localeCompare(b.label);
+          return b.weightedScore - a.weightedScore || (b.knockoutPassed ? 1 : 0) - (a.knockoutPassed ? 1 : 0);
+        });
+        return copy;
+      }
+
+      function renderResultsOnly() {
+        if (!resultsEl) return;
+        var sorted = sortRows(lastComputedRows, activeSort);
+        var count = sorted.length;
+        if (count === 0) {
+          resultsEl.innerHTML =
+            '<div class="rounded-lg border border-[#263242] bg-[#0e141b] p-5 text-xs text-[#94a3b8]">' +
+            'Add at least one submission slot and click <strong class="text-[#e6edf3]">Compute 1:N Comparison Matrix</strong>.' +
+            '</div>';
+          return;
+        }
+
+        var scoreSum = 0;
+        var passCount = 0;
+        var cleanCount = 0;
+        sorted.forEach(function (r) {
+          scoreSum += r.weightedScore;
+          if (r.knockoutPassed) passCount += 1;
+          if (r.piiFlags.length === 0) cleanCount += 1;
+        });
+        var meanScore = count > 0 ? Math.round(scoreSum / count) : 0;
+
+        var mdLines = [
+          '| Rank | Submission | Weighted Score | Keyword Hit | Knockout | Blind PII | Words |',
+          '| --- | --- | --- | --- | --- | --- | --- |'
+        ];
+        var txtLines = [
+          '=== ZEROCLOUD 1:N BATCH COMPARISON REPORT (' + activeMode.toUpperCase() + ') ===',
+          'Evaluated: ' + count + ' | Mean Score: ' + meanScore + '/100 | Knockout Pass: ' + passCount + '/' + count + ' | Blind Clean: ' + cleanCount + '/' + count,
+          ''
+        ];
+
+        var tableRowsHtml = sorted
+          .map(function (r, idx) {
+            var koBadge = r.knockoutPassed
+              ? '<span class="rounded border border-[#10b981]/40 bg-[#10b981]/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#34d399]">PASS</span>'
+              : '<span class="rounded border border-[#ef4444]/40 bg-[#ef4444]/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#fca5a5]">FAIL</span>';
+
+            var piiBadge =
+              r.piiFlags.length === 0
+                ? '<span class="rounded border border-[#10b981]/40 bg-[#10b981]/10 px-2 py-0.5 font-mono text-[11px] text-[#34d399]">CLEAN</span>'
+                : '<span class="rounded border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-2 py-0.5 font-mono text-[11px] text-[#fcd34d]">' + r.piiFlags.length + ' FLAG(S)</span>';
+
+            var barColor = r.weightedScore >= 70 ? 'bg-[#10b981]' : r.weightedScore >= 45 ? 'bg-[#38bdf8]' : 'bg-[#f59e0b]';
+
+            mdLines.push(
+              '| #' + (idx + 1) + ' | ' + r.label + ' | ' + r.weightedScore + '/100 | ' + r.keywordCoverage + '% | ' + (r.knockoutPassed ? 'PASS' : 'FAIL') + ' | ' + (r.piiFlags.length === 0 ? 'CLEAN' : r.piiFlags.join(', ')) + ' | ' + r.wordCount + ' |'
+            );
+            txtLines.push(
+              '#' + (idx + 1) + ' ' + r.label + ' — Score: ' + r.weightedScore + '/100 | Knockout: ' + (r.knockoutPassed ? 'PASS' : 'FAIL (' + r.knockoutMisses.join(', ') + ')') + ' | PII: ' + (r.piiFlags.join(', ') || 'CLEAN'),
+              '  Matched: ' + (r.matchedAll.join(', ') || 'None'),
+              '  Missing: ' + (r.missingAll.join(', ') || 'None'),
+              ''
+            );
+
+            return (
+              '<tr class="border-t border-[#263242]">' +
+                '<td class="px-3 py-2.5 font-mono text-[#94a3b8]">#' + (idx + 1) + '</td>' +
+                '<td class="px-3 py-2.5 font-semibold text-[#f8fafc]">' + escapeHtml(r.label) + '</td>' +
+                '<td class="px-3 py-2.5">' +
+                  '<div class="flex items-center gap-2">' +
+                    '<span class="w-11 font-mono font-bold text-[#e6edf3]">' + r.weightedScore + '%</span>' +
+                    '<div class="h-2 w-20 overflow-hidden rounded-full bg-[#17212c]">' +
+                      '<div class="h-full ' + barColor + '" style="width:' + r.weightedScore + '%"></div>' +
+                    '</div>' +
+                  '</div>' +
+                '</td>' +
+                '<td class="px-3 py-2.5 font-mono text-[#cbd5e1]">' + r.keywordCoverage + '%</td>' +
+                '<td class="px-3 py-2.5">' + koBadge + '</td>' +
+                '<td class="px-3 py-2.5">' + piiBadge + '</td>' +
+                '<td class="px-3 py-2.5 font-mono text-[#94a3b8]">' + r.wordCount + '</td>' +
+              '</tr>'
+            );
+          })
+          .join('');
+
+        lastMarkdown = mdLines.join('\n');
+        lastReportText = txtLines.join('\n');
+
+        var detailsHtml = sorted
+          .map(function (r, idx) {
+            var critHtml = r.criterionBreakdown
+              .map(function (cb) {
+                return (
+                  '<div class="rounded border border-[#263242] bg-[#111820] p-2.5 text-[11px]">' +
+                    '<div class="flex justify-between font-semibold text-[#e6edf3]"><span>' + escapeHtml(cb.name) + '</span><span class="font-mono text-[#38bdf8]">' + cb.pct + '%</span></div>' +
+                    '<div class="mt-1 text-[#34d399]">Hit: ' + escapeHtml(cb.hits.join(', ') || 'None') + '</div>' +
+                    '<div class="mt-0.5 text-[#94a3b8]">Gap: ' + escapeHtml(cb.misses.slice(0, 5).join(', ') || 'None') + '</div>' +
+                  '</div>'
+                );
+              })
+              .join('');
+
+            return (
+              '<details class="rounded-lg border border-[#263242] bg-[#0e141b] p-3.5"' + (idx === 0 ? ' open' : '') + '>' +
+                '<summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#f8fafc]">' +
+                  '<span>#' + (idx + 1) + ' ' + escapeHtml(r.label) + ' — ' + r.weightedScore + '/100</span>' +
+                  '<span class="font-mono text-[11px] text-[#94a3b8]">Knockout: ' + (r.knockoutPassed ? 'PASS' : 'FAIL') + ' | PII: ' + (r.piiFlags.length === 0 ? 'CLEAN' : escapeHtml(r.piiFlags.join(', '))) + '</span>' +
+                '</summary>' +
+                '<div class="mt-3 space-y-2">' +
+                  (!r.knockoutPassed
+                    ? '<div class="rounded border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#fca5a5]"><strong>Knockout Alerts:</strong> ' + escapeHtml(r.knockoutMisses.join(', ')) + '</div>'
+                    : '') +
+                  (r.piiFlags.length > 0
+                    ? '<div class="rounded border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-3 py-2 text-[11px] text-[#fcd34d]"><strong>Blind Compliance Warning:</strong> Unmasked identifiers detected (' + escapeHtml(r.piiFlags.join(', ')) + ')</div>'
+                    : '') +
+                  '<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">' + critHtml + '</div>' +
+                '</div>' +
+              '</details>'
+            );
+          })
+          .join('');
+
+        resultsEl.innerHTML =
+          '<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">' +
+            '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-3.5">' +
+              '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Batch Size</p>' +
+              '<p class="mt-1 text-xl font-bold text-[#f8fafc]">' + count + ' / 10</p>' +
+            '</div>' +
+            '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-3.5">' +
+              '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Mean Score</p>' +
+              '<p class="mt-1 text-xl font-bold text-[#38bdf8]">' + meanScore + '/100</p>' +
+            '</div>' +
+            '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-3.5">' +
+              '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Knockout Pass</p>' +
+              '<p class="mt-1 text-xl font-bold text-[#34d399]">' + passCount + ' / ' + count + '</p>' +
+            '</div>' +
+            '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-3.5">' +
+              '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Blind PII Clean</p>' +
+              '<p class="mt-1 text-xl font-bold text-[#fbbf24]">' + cleanCount + ' / ' + count + '</p>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="rounded-lg border border-[#263242] bg-[#0e141b] p-4 space-y-3">' +
+            '<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">' +
+              '<h3 class="text-xs font-semibold uppercase tracking-wider text-[#38bdf8]">Side-by-Side Comparison Matrix</h3>' +
+              '<div class="flex items-center gap-2 text-xs">' +
+                '<label for="matrix-sort-select" class="text-[#94a3b8]">Sort by:</label>' +
+                '<select id="matrix-sort-select" class="rounded border border-[#263242] bg-[#17212c] px-2.5 py-1 text-xs text-[#e6edf3] focus:border-[#38bdf8] focus:outline-none">' +
+                  '<option value="score_desc"' + (activeSort === 'score_desc' ? ' selected' : '') + '>Weighted Score (High -&gt; Low)</option>' +
+                  '<option value="coverage_desc"' + (activeSort === 'coverage_desc' ? ' selected' : '') + '>Keyword Coverage (High -&gt; Low)</option>' +
+                  '<option value="blind_first"' + (activeSort === 'blind_first' ? ' selected' : '') + '>Blind PII Clean First</option>' +
+                  '<option value="label_asc"' + (activeSort === 'label_asc' ? ' selected' : '') + '>Submission Label (A -&gt; Z)</option>' +
+                '</select>' +
+              '</div>' +
+            '</div>' +
+            '<div class="table-scroll-wrap">' +
+              '<table class="w-full min-w-[660px] text-left text-xs">' +
+                '<thead class="bg-[#17212c] text-[#94a3b8]">' +
+                  '<tr>' +
+                    '<th class="px-3 py-2">Rank</th>' +
+                    '<th class="px-3 py-2">Submission</th>' +
+                    '<th class="px-3 py-2">Weighted Score</th>' +
+                    '<th class="px-3 py-2">Keyword Hit</th>' +
+                    '<th class="px-3 py-2">Knockout</th>' +
+                    '<th class="px-3 py-2">Blind PII</th>' +
+                    '<th class="px-3 py-2">Words</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody>' + tableRowsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="space-y-2.5">' +
+            '<h3 class="text-xs font-semibold uppercase tracking-wider text-[#94a3b8]">Per-Submission Evidence &amp; Flag Breakdown</h3>' +
+            detailsHtml +
+          '</div>';
+
+        var sortSel = document.getElementById('matrix-sort-select');
+        if (sortSel) {
+          sortSel.addEventListener('change', function () {
+            activeSort = sortSel.value || 'score_desc';
+            renderResultsOnly();
+          });
+        }
+      }
+
+      function computeMatrix() {
+        var knockouts = (knockoutEl ? knockoutEl.value : '')
+          .split(',')
+          .map(function (t) { return t.trim().toLowerCase(); })
+          .filter(Boolean);
+        var minWords = minWordsEl ? Math.max(0, Number(minWordsEl.value) || 0) : 0;
+        var scanPii = piiScanToggle ? Boolean(piiScanToggle.checked) : true;
+
+        lastComputedRows = submissionsState
+          .filter(function (s) { return String(s.text || '').trim().length > 0; })
+          .map(function (s, idx) {
+            return evaluateSubmission(s, idx, criteriaState, knockouts, minWords, scanPii);
+          });
+
+        renderResultsOnly();
+      }
+
+      function setMode(nextMode) {
+        activeMode = nextMode;
+        modeButtons.forEach(function (btn) {
+          var isMatch = btn.getAttribute('data-mode') === nextMode;
+          if (isMatch) {
+            btn.classList.remove('border-[#263242]', 'bg-[#17212c]', 'text-[#cbd5e1]', 'font-medium');
+            btn.classList.add('border-[#38bdf8]', 'bg-[#38bdf8]/15', 'text-[#38bdf8]', 'font-semibold');
+          } else {
+            btn.classList.remove('border-[#38bdf8]', 'bg-[#38bdf8]/15', 'text-[#38bdf8]', 'font-semibold');
+            btn.classList.add('border-[#263242]', 'bg-[#17212c]', 'text-[#cbd5e1]', 'font-medium');
+          }
+        });
+
+        if (helperEl) {
+          if (nextMode === 'hr') {
+            helperEl.innerHTML =
+              '<strong>HR JD vs Resumes Matrix:</strong> Compare up to 10 candidate resumes against weighted skill clusters, mandatory knockout qualifications, and blind-hiring PII compliance checks.';
+          } else {
+            helperEl.innerHTML =
+              '<strong>Academic Rubric vs Essays Matrix:</strong> Grade up to 10 student essays locally against weighted thesis/evidence rubrics, required terminology knockouts, and FERPA PII leak flags.';
+          }
+        }
+        if (anchorHeading) {
+          anchorHeading.textContent =
+            nextMode === 'hr'
+              ? 'Step 1: Anchor Job Description & Weighted Criteria'
+              : 'Step 1: Anchor Assignment Prompt & Grading Rubric';
+        }
+
+        clonePreset(nextMode);
+        renderCriteriaEditor();
+        renderSubmissionsEditor();
+        computeMatrix();
+      }
+
+      function triggerDownload(filename, content, mimeType) {
+        var blob = new Blob([content], { type: mimeType });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      modeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(btn.getAttribute('data-mode') || 'hr');
+        });
+      });
+
+      if (addCritBtn) {
+        addCritBtn.addEventListener('click', function () {
+          criteriaState.push({ name: 'New Criterion', keywords: 'keyword1, keyword2', weight: 15 });
+          renderCriteriaEditor();
+        });
+      }
+
+      if (addSubBtn) {
+        addSubBtn.addEventListener('click', function () {
+          if (submissionsState.length >= MAX_SUBMISSIONS) return;
+          var prefix = activeMode === 'hr' ? 'Candidate #' : 'Essay #';
+          submissionsState.push({ label: prefix + (submissionsState.length + 1), text: '' });
+          renderSubmissionsEditor();
+        });
+      }
+
+      if (loadPresetBtn) {
+        loadPresetBtn.addEventListener('click', function () {
+          setMode(activeMode);
+        });
+      }
+
+      if (clearSubsBtn) {
+        clearSubsBtn.addEventListener('click', function () {
+          submissionsState = [{ label: activeMode === 'hr' ? 'Candidate #1' : 'Essay #1', text: '' }];
+          renderSubmissionsEditor();
+          computeMatrix();
+        });
+      }
+
+      if (toggleBulkBtn && bulkBoxEl) {
+        toggleBulkBtn.addEventListener('click', function () {
+          bulkBoxEl.classList.toggle('hidden');
+        });
+      }
+
+      if (applyBulkBtn && bulkPasteEl) {
+        applyBulkBtn.addEventListener('click', function () {
+          var chunks = bulkPasteEl.value
+            .split(/\n\s*---+\s*\n/g)
+            .map(function (c) { return c.trim(); })
+            .filter(Boolean)
+            .slice(0, MAX_SUBMISSIONS);
+          if (chunks.length === 0) return;
+          var prefix = activeMode === 'hr' ? 'Candidate #' : 'Essay #';
+          submissionsState = chunks.map(function (txt, idx) {
+            return { label: prefix + (idx + 1), text: txt };
+          });
+          renderSubmissionsEditor();
+          if (bulkBoxEl) bulkBoxEl.classList.add('hidden');
+          computeMatrix();
+        });
+      }
+
+      if (batchUploadEl) {
+        batchUploadEl.addEventListener('change', function (evt) {
+          var files = evt.target && evt.target.files ? Array.from(evt.target.files).slice(0, MAX_SUBMISSIONS) : [];
+          if (files.length === 0) return;
+          var loaded = [];
+          var done = 0;
+          files.forEach(function (file, idx) {
+            var reader = new FileReader();
+            reader.onload = function (e) {
+              loaded[idx] = {
+                label: file.name.replace(/\.(txt|md)$/i, ''),
+                text: String((e.target && e.target.result) || '')
+              };
+              done += 1;
+              if (done === files.length) {
+                submissionsState = loaded.filter(Boolean).slice(0, MAX_SUBMISSIONS);
+                renderSubmissionsEditor();
+                computeMatrix();
+              }
+            };
+            reader.readAsText(file);
+          });
+        });
+      }
+
+      if (runBtn) runBtn.addEventListener('click', computeMatrix);
+      if (piiScanToggle) piiScanToggle.addEventListener('change', computeMatrix);
+
+      if (copyMdBtn) {
+        copyMdBtn.addEventListener('click', function () {
+          if (!lastMarkdown) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(lastMarkdown).then(function () {
+              var orig = copyMdBtn.textContent;
+              copyMdBtn.textContent = 'Copied!';
+              setTimeout(function () { copyMdBtn.textContent = orig; }, 1400);
+            });
+          }
+        });
+      }
+
+      if (dlCsvBtn) {
+        dlCsvBtn.addEventListener('click', function () {
+          var sorted = sortRows(lastComputedRows, activeSort);
+          var rows = [
+            ['Rank', 'Submission', 'Weighted_Score', 'Keyword_Coverage_Pct', 'Knockout_Status', 'Knockout_Misses', 'Blind_PII_Flags', 'Word_Count', 'Matched_Terms', 'Missing_Terms']
+          ];
+          sorted.forEach(function (r, idx) {
+            rows.push([
+              String(idx + 1),
+              r.label,
+              String(r.weightedScore),
+              String(r.keywordCoverage),
+              r.knockoutPassed ? 'PASS' : 'FAIL',
+              r.knockoutMisses.join('; ') || 'None',
+              r.piiFlags.join('; ') || 'CLEAN',
+              String(r.wordCount),
+              r.matchedAll.join('; '),
+              r.missingAll.join('; ')
+            ]);
+          });
+          var csv = rows
+            .map(function (r) {
+              return r
+                .map(function (cell) {
+                  return '"' + String(cell).replace(/"/g, '""') + '"';
+                })
+                .join(',');
+            })
+            .join('\n');
+          triggerDownload('1n-rubric-comparison-matrix.csv', csv, 'text/csv;charset=utf-8');
+        });
+      }
+
+      if (dlTxtBtn) {
+        dlTxtBtn.addEventListener('click', function () {
+          if (!lastReportText) return;
+          triggerDownload('1n-evaluation-report.txt', lastReportText, 'text/plain;charset=utf-8');
+        });
+      }
+
+      setMode('hr');
+    })();
+  </script>
+</ToolLayout>

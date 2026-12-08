@@ -1,0 +1,856 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+
+export const toolMeta = {
+  slug: 'dual-mode-interview-defense-generator',
+  title: 'Dual-Mode Interview Defense & Rubric Verification Generator',
+  shortDescription:
+    'Analyze resumes or personal statements locally to expose unquantified claims and generate Candidate STAR defense guides or Evaluator High/Med/Low scoring rubrics.',
+  category: 'Career & Academic Evaluation',
+  badge: 'Candidate + Evaluator',
+  modes: ['Candidate Defense Mode', 'Evaluator Rubric Mode'],
+  workflowType: 'Bidirectional Claim Auditing',
+  affiliateCategory: 'hr' as const,
+};
+
+const faqItems = [
+  {
+    question: 'Why does local claim auditing catch weaknesses that grammar checkers miss?',
+    answer:
+      'Grammar checkers verify spelling and punctuation, not evidentiary rigor. A sentence like "Responsible for improving backend performance significantly across various systems" is grammatically spotless yet triggers skepticism in interviews because it uses passive ownership ("responsible for"), an unsupported superlative ("significantly"), and zero baseline or post-change metrics.',
+  },
+  {
+    question: 'How do Candidate Defense Mode and Evaluator Rubric Mode differ?',
+    answer:
+      'Candidate Defense Mode audits your resume bullets or academic personal statement to highlight missing metrics, buzzwords, and passive framing—generating tough follow-up questions alongside tailored STAR (Situation, Task, Action, Result) defense templates. Evaluator Rubric Mode converts the exact same document claims into standardized interviewer probing questions, red-flag signals, and a High / Medium / Low scoring rubric table exportable as CSV.',
+  },
+  {
+    question: 'Is my resume, cover letter, or statement of purpose uploaded to any LLM API?',
+    answer:
+      'No. All sentence segmentation, regular expression claim classification, specificity scoring, STAR prompt assembly, and rubric generation execute 100% deterministically in browser JavaScript with zero external network calls.',
+  },
+  {
+    question: 'How should hiring panels use the generated High / Medium / Low rubric CSV?',
+    answer:
+      'Interviewers can export the CSV scorecard before a technical screen or admissions interview, distribute specific verification probes across panel members so candidates are not asked duplicate questions, and calibrate pass/fail thresholds consistently around concrete evidence rather than conversational polish.',
+  },
+];
+---
+
+<ToolLayout
+  title={toolMeta.title}
+  description={toolMeta.shortDescription}
+  category={toolMeta.category}
+  slug={toolMeta.slug}
+  affiliateCategory="hr"
+  faqItems={faqItems}
+  isToolPage={true}
+>
+  <section class="rounded-xl border border-[#263242] bg-[#111820] p-5 sm:p-7">
+    <div class="flex flex-col gap-3 border-b border-[#263242] pb-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded border border-[#10b981]/40 bg-[#10b981]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#34d399]">
+          100% Local RAM Execution
+        </span>
+        <span class="rounded border border-[#263242] bg-[#17212c] px-2.5 py-0.5 text-[11px] font-mono text-[#94a3b8]">
+          {toolMeta.badge}
+        </span>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-[#f8fafc] sm:text-3xl">
+        {toolMeta.title}
+      </h1>
+      <p class="max-w-3xl text-sm leading-relaxed text-[#94a3b8]">
+        Audit resumes, cover letters, or graduate statements locally to spot unquantified claims, passive phrasing, and
+        buzzwords—then switch instantly between Candidate STAR Defense Prep and Evaluator Scoring Rubrics.
+      </p>
+    </div>
+
+    <!-- Bidirectional Mode & Context Controls -->
+    <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap gap-2" role="tablist" aria-label="Evaluation Perspective">
+        <button
+          type="button"
+          data-qa-mode-toggle
+          data-mode="candidate"
+          class="rounded-lg border border-[#38bdf8] bg-[#38bdf8]/15 px-3.5 py-2 text-xs font-semibold text-[#38bdf8] transition-colors"
+        >
+          1. Candidate Defense Mode
+        </button>
+        <button
+          type="button"
+          data-qa-mode-toggle
+          data-mode="evaluator"
+          class="rounded-lg border border-[#263242] bg-[#17212c] px-3.5 py-2 text-xs font-medium text-[#cbd5e1] hover:border-[#38bdf8]/50 transition-colors"
+        >
+          2. Evaluator Rubric Mode
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="track-select" class="text-xs text-[#94a3b8]">Review Track:</label>
+        <select
+          id="track-select"
+          class="rounded-md border border-[#263242] bg-[#17212c] px-2.5 py-1.5 text-xs text-[#e6edf3] focus:border-[#38bdf8] focus:outline-none"
+        >
+          <option value="engineering">Engineering &amp; Technical</option>
+          <option value="product">Product &amp; Operations</option>
+          <option value="academic">Graduate / Academic Admissions</option>
+        </select>
+        <button
+          type="button"
+          id="btn-load-sample"
+          class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#cbd5e1] hover:border-[#38bdf8]/40 hover:text-white transition-colors"
+        >
+          Load Sample
+        </button>
+        <button
+          type="button"
+          id="btn-clear-input"
+          class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#94a3b8] hover:text-white transition-colors"
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <p id="mode-helper-banner" class="mt-3 rounded-lg border border-[#263242] bg-[#17212c]/70 px-3.5 py-2.5 text-xs text-[#cbd5e1]">
+      <strong>Candidate Defense Mode:</strong> Surfaces weak ownership phrases, missing baseline metrics, and vague
+      superlatives in your resume or essay—generating realistic tough follow-up questions and structured STAR defense cards.
+    </p>
+
+    <!-- Document Input -->
+    <div class="mt-4 space-y-3">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <label for="claim-input" class="text-xs font-semibold text-[#e6edf3]">
+          Resume Bullet Points, Cover Letter, or Statement of Purpose
+        </label>
+        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors">
+          <span>Import .txt / .md File</span>
+          <input id="file-upload" type="file" accept=".txt,.md" class="sr-only" />
+        </label>
+      </div>
+
+      <textarea
+        id="claim-input"
+        rows="9"
+        spellcheck="false"
+        placeholder="Paste bullet points or paragraphs (one claim per line or sentence)..."
+        class="w-full rounded-lg border border-[#263242] bg-[#0e141b] p-3.5 font-mono text-xs leading-relaxed text-[#e6edf3] placeholder-[#64748b] focus:border-[#38bdf8] focus:outline-none"
+      ></textarea>
+
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <button
+          type="button"
+          data-qa-run
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#10b981] px-5 py-2.5 text-xs font-bold text-[#052e16] hover:bg-[#34d399] transition-colors"
+        >
+          <span>Audit Claims &amp; Generate Guide</span>
+        </button>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            id="btn-copy-output"
+            class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-2 text-xs font-medium text-[#e6edf3] hover:border-[#38bdf8]/50 transition-colors"
+          >
+            Copy Guide
+          </button>
+          <button
+            type="button"
+            id="btn-download-txt"
+            class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-2 text-xs font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors"
+          >
+            Download .TXT
+          </button>
+          <button
+            type="button"
+            id="btn-download-csv"
+            class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-2 text-xs font-medium text-[#fbbf24] hover:border-[#f59e0b]/50 transition-colors"
+          >
+            Download Rubric .CSV
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Container -->
+    <div data-qa-results id="qa-results-panel" class="mt-6 space-y-5">
+      <div class="rounded-lg border border-[#263242] bg-[#0e141b] p-4 text-xs text-[#94a3b8]">
+        Initializing local claim auditor...
+      </div>
+    </div>
+  </section>
+
+  <!-- 750+ Word Educational Documentation & AdSense Value Layer -->
+  <article
+    data-qa-guide
+    class="prose-guide mt-10 rounded-xl border border-[#263242] bg-[#111820] p-6 sm:p-8"
+  >
+    <h2>How Deterministic Claim Auditing Works in the Browser</h2>
+    <p>
+      Both technical interviews and academic thesis defenses pivot on a single question: can the candidate substantiate
+      broad claims written on paper with concrete baselines, personal decision-making trade-offs, and measurable
+      outcomes? Most applicants wait until the night before a live panel to notice that half their resume consists of
+      unquantified verbs and team-level accomplishments. Meanwhile, time-pressed interviewers often improvise generic
+      behavioral questions instead of probing the exact ambiguity gaps in front of them.
+    </p>
+    <p>
+      This utility applies a multi-rule client-side linguistic parser directly inside your browser. Every bullet point
+      or statement sentence is segmented cleanly, stripped of decorative list markers, and scored across four
+      independent audit dimensions: quantitative evidence density, active versus passive ownership, vague buzzword
+      clustering, and unsupported superlatives. From that single deterministic pass, the tool constructs two distinct
+      artifacts depending on your active mode—without transmitting confidential employment history or academic essays to
+      external AI endpoints.
+    </p>
+
+    <h3>Bidirectional Value: Preparing Candidates &amp; Calibrating Panels</h3>
+    <p>
+      In <strong>Candidate Defense Mode</strong>, every weak or unquantified claim triggers a realistic adversarial
+      question modeled on bar-raiser and graduate committee interviews, paired with a structured <strong>STAR
+      (Situation, Task, Action, Result)</strong> blueprint highlighting the exact numbers, trade-offs, and ownership
+      boundaries you need to articulate verbally before sitting down for the interview.
+    </p>
+    <p>
+      Switching to <strong>Evaluator Rubric Mode</strong> transforms the exact same claims into an actionable scoring
+      framework for hiring managers and admissions reviewers. Each claim receives a targeted verification probe,
+      explicit red-flag warning signs (such as confusing team outcomes with individual contribution or lacking failure
+      modes), and calibrated <strong>High (3)</strong>, <strong>Medium (2)</strong>, and <strong>Low (1)</strong>
+      anchors tailored to Engineering, Product/Operations, or Academic Admissions tracks.
+    </p>
+
+    <h2>Claim Signal Taxonomy &amp; Scoring Rules</h2>
+    <div class="table-scroll-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Signal Class</th>
+            <th>Pattern Examples</th>
+            <th>Why Panels Challenge It</th>
+            <th>Verification Focus</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Unquantified Impact</strong></td>
+            <td><code>Improved API latency</code>, <code>Scaled onboarding</code></td>
+            <td>No baseline, magnitude, or time horizon provided</td>
+            <td>Ask for before/after numbers, sample size, and timeframe</td>
+          </tr>
+          <tr>
+            <td><strong>Passive Ownership</strong></td>
+            <td><code>Was responsible for</code>, <code>Helped with</code>, <code>Tasked with</code></td>
+            <td>Obscures what the individual authored vs. what a team delivered</td>
+            <td>Isolate direct artifacts, decisions, and solo execution</td>
+          </tr>
+          <tr>
+            <td><strong>Vague Buzzwords</strong></td>
+            <td><code>Results-driven</code>, <code>Dynamic synergy</code>, <code>Various tools</code></td>
+            <td>Substitutes marketing adjectives for technical mechanisms</td>
+            <td>Force concrete tool names, bottlenecks, and trade-offs</td>
+          </tr>
+          <tr>
+            <td><strong>Unsupported Superlatives</strong></td>
+            <td><code>Significantly</code>, <code>Dramatically</code>, <code>World-class</code></td>
+            <td>Signals exaggeration unless anchored by benchmark criteria</td>
+            <td>Verify measurement method and external validation</td>
+          </tr>
+          <tr>
+            <td><strong>Verified Quantified Claim</strong></td>
+            <td><code>Cut p95 latency from 420ms to 135ms across 18 nodes</code></td>
+            <td>Clear scope and metric, ready for deep architectural probing</td>
+            <td>Probe alternative designs, edge cases, and durability</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Practical Workflow Recommendations</h2>
+    <ol>
+      <li>
+        <strong>Candidates:</strong> Aim for a Claim Specificity Score above 75 and at least 60% quantified statements
+        before submitting applications. Use the generated STAR cards during mock drills to rehearse concise
+        two-minute answers containing baseline metrics and one honest trade-off.
+      </li>
+      <li>
+        <strong>Interviewers &amp; Faculty Committees:</strong> Paste a candidate's summary or personal statement 10
+        minutes before an interview, select your Review Track, export the <strong>Rubric .CSV</strong>, and assign two
+        high-priority probes per panelist to keep scoring consistent across all interviewees.
+      </li>
+    </ol>
+
+    <h3>Before &amp; After Example: Turning a Flagged Claim into a Defensible Statement</h3>
+    <p>
+      Consider an unquantified draft bullet: <em>"Was responsible for significantly improving deployment workflows for
+      various internal teams."</em> The local auditor immediately flags passive ownership (<code>Was responsible for</code>),
+      an unsupported superlative (<code>significantly</code>), a vague quantifier (<code>various</code>), and zero
+      baseline metrics. After preparing the STAR defense card, the candidate rewrites and rehearses it as:
+      <em>"Redesigned CI pipeline caching across 6 product squads, cutting median container build times from 24 minutes
+      to 6.5 minutes while reducing monthly runner spend by $1,800."</em> That transformation raises individual
+      accountability while giving interviewers concrete metrics and trade-offs to verify.
+    </p>
+
+    <h2>Frequently Asked Questions</h2>
+    <div class="space-y-3 mt-4">
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[0].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[0].answer}</p>
+      </details>
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[1].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[1].answer}</p>
+      </details>
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[2].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[2].answer}</p>
+      </details>
+      <details data-qa-faq open class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <summary class="cursor-pointer text-sm font-semibold text-[#f8fafc]">{faqItems[3].question}</summary>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">{faqItems[3].answer}</p>
+      </details>
+    </div>
+  </article>
+
+  <script is:inline>
+    (function () {
+      var TRACK_SAMPLES = {
+        engineering: [
+          '- Architected an event-driven billing worker in Go that reduced invoice processing latency by 48% across 2.4M monthly jobs.',
+          '- Was responsible for improving microservice reliability and helped with various cloud infrastructure migrations.',
+          '- Led cross-functional database optimization initiatives that significantly boosted query performance for enterprise customers.',
+          '- Built a dynamic, results-driven observability dashboard to streamline incident triage across multiple engineering squads.',
+          '- Cut CI pipeline build duration from 24 minutes to 6.5 minutes for 45 developers by introducing remote layer caching.'
+        ].join('\n'),
+        product: [
+          '- Launched self-serve enterprise onboarding flow that lifted 14-day activation from 31% to 52% across 1,800 trial accounts.',
+          '- Assisted in coordinating strategic product roadmaps and worked on innovative retention experiments with various stakeholders.',
+          '- Dramatically improved customer support deflection through world-class knowledge base restructuring.',
+          '- Conducted 38 structured churn interviews and prioritized 4 pricing tier adjustments adding $410K in annual recurring revenue.'
+        ].join('\n'),
+        academic: [
+          '- Conducted mixed-methods policy research analyzing 1,450 municipal procurement contracts between 2019 and 2024.',
+          '- Was tasked with supporting faculty literature reviews and helped with various qualitative coding assignments.',
+          '- Developed a significantly faster heuristic model for climate resilience scoring across coastal districts.',
+          '- Co-authored two peer-reviewed workshop papers comparing algorithmic fairness audits with human committee rubrics.'
+        ].join('\n')
+      };
+
+      var IMPACT_VERBS_RE = /\b(led|built|architected|improved|reduced|increased|scaled|managed|designed|launched|optimized|streamlined|delivered|boosted|migrated|developed|conducted|created|drove|spearheaded|restructured|coordinated|automated)\b/i;
+      var METRIC_RE = /(?:\d+(?:\.\d+)?%|\$\s?\d+(?:[.,]\d+)?[kmb]?|\b\d+(?:[.,]\d+)?\s*(?:x|ms|s|sec|seconds|min|minutes|hrs|hours|days|weeks|months|years|users|accounts|customers|jobs|nodes|services|developers|engineers|contracts|papers|k|m|b)\b|\bfrom\s+\d+[^\n]{1,20}\bto\s+\d+)/i;
+      var PASSIVE_RE = /\b(was responsible for|were responsible for|duties included|tasked with|helped with|assisted in|assisted with|participated in|worked on|involved in)\b/ig;
+      var BUZZWORD_RE = /\b(synergy|results-driven|dynamic|passionate|self-starter|innovative|thought leader|best-in-class|various|multiple|numerous|cutting-edge|leverage|proactive|etc\.?)\b/ig;
+      var SUPERLATIVE_RE = /\b(world-class|significantly|dramatically|massively|seamlessly|exponentially|unprecedented|revolutionary|flawlessly)\b/ig;
+
+      var activeMode = 'candidate';
+      var lastExportText = '';
+      var lastClaims = [];
+
+      var claimInput = document.getElementById('claim-input');
+      var trackSelect = document.getElementById('track-select');
+      var modeButtons = document.querySelectorAll('[data-qa-mode-toggle]');
+      var runBtn = document.querySelector('[data-qa-run]');
+      var resultsEl = document.getElementById('qa-results-panel');
+      var helperEl = document.getElementById('mode-helper-banner');
+      var loadSampleBtn = document.getElementById('btn-load-sample');
+      var clearBtn = document.getElementById('btn-clear-input');
+      var fileUpload = document.getElementById('file-upload');
+      var copyBtn = document.getElementById('btn-copy-output');
+      var dlTxtBtn = document.getElementById('btn-download-txt');
+      var dlCsvBtn = document.getElementById('btn-download-csv');
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function uniqueMatches(text, regex) {
+        regex.lastIndex = 0;
+        var seen = {};
+        var list = [];
+        var m;
+        while ((m = regex.exec(text)) !== null) {
+          var val = m[0].trim();
+          var key = val.toLowerCase();
+          if (val && !seen[key]) {
+            seen[key] = true;
+            list.push(val);
+          }
+          if (regex.lastIndex === m.index) regex.lastIndex += 1;
+        }
+        return list;
+      }
+
+      function extractClaims(rawText) {
+        var lines = rawText.split(/\r?\n/);
+        var segments = [];
+        lines.forEach(function (line) {
+          var cleaned = line.replace(/^\s*[-*•\d.)]+\s*/, '').trim();
+          if (cleaned.length < 18) return;
+          if (/^[A-Z\s]{3,30}$/.test(cleaned)) return;
+          if (cleaned.length > 220 && cleaned.indexOf('. ') !== -1) {
+            cleaned.split(/(?<=[.!?])\s+/).forEach(function (sent) {
+              var s = sent.trim();
+              if (s.length >= 18) segments.push(s);
+            });
+          } else {
+            segments.push(cleaned);
+          }
+        });
+        return segments.slice(0, 25);
+      }
+
+      function extractPrimaryVerb(text) {
+        var m = IMPACT_VERBS_RE.exec(text);
+        return m ? m[1].toLowerCase() : 'executed';
+      }
+
+      function buildQuestionsAndAnchors(claim, flags, hasMetric, track) {
+        var verb = extractPrimaryVerb(claim);
+        var focusHint =
+          track === 'academic'
+            ? 'research methodology, sample boundaries, and peer critique'
+            : track === 'product'
+              ? 'customer discovery evidence, funnel conversion, and revenue trade-offs'
+              : 'system bottlenecks, latency/cost baselines, and architectural trade-offs';
+
+        var candidateQuestion = '';
+        var evaluatorProbe = '';
+        var redFlag = '';
+
+        if (!hasMetric && flags.indexOf('Passive Ownership') !== -1) {
+          candidateQuestion =
+            'You wrote that you "' + (claim.slice(0, 65)) + '...". Which deliverable did you personally design or author without relying on teammates, and what measurable indicator proved it worked?';
+          evaluatorProbe =
+            'Separate personal contribution from team effort: ask the candidate to name one concrete artifact they owned end-to-end and the exact before/after metric.';
+          redFlag = 'Cannot isolate personal decisions from group work; relies on "we" throughout.';
+        } else if (!hasMetric) {
+          candidateQuestion =
+            'You state you ' + verb + ' this initiative—what were the exact baseline numbers before you started, what metric changed afterward, and over what timeframe?';
+          evaluatorProbe =
+            'Quantification check on "' + verb + '": request baseline volume, percentage delta, measurement window, and confounding factors.';
+          redFlag = 'Gives qualitative adjectives ("much faster", "better") instead of concrete baselines.';
+        } else if (flags.length > 0) {
+          candidateQuestion =
+            'Beyond the headline number here, what key alternative did you reject, what broke or degraded during rollout, and how would you validate this under 5x scale?';
+          evaluatorProbe =
+            'Depth probe on ' + focusHint + ': verify how the reported number was measured and challenge an unexpected edge case.';
+          redFlag = 'Cannot explain measurement methodology or names zero limitations or trade-offs.';
+        } else {
+          candidateQuestion =
+            'Strong quantified claim. Expect a deep-dive follow-up on ' + focusHint + ': why was this approach chosen over simpler alternatives, and what changed after launch?';
+          evaluatorProbe =
+            'Calibrate depth on quantified claim: ask for architectural trade-offs, failure recovery, and post-launch maintenance outcomes.';
+          redFlag = 'Recites rehearsed bullet points without being able to reason about trade-offs.';
+        }
+
+        var starGuide = {
+          situation: 'State the concrete baseline problem, team size, and technical/business constraint before you intervened.',
+          task: 'Clarify your individual scope vs. collaborators (replace passive "assisted/responsible" phrasing with explicit ownership).',
+          action: 'Explain 2 specific decisions or mechanisms you executed—including 1 rejected alternative and why.',
+          result: hasMetric
+            ? 'Reconfirm how you measured the metric, verify time horizon, and add one secondary durability outcome.'
+            : 'Add a verified before-and-after metric (%, $, ms, hours saved, or sample size) to anchor the claim.'
+        };
+
+        var rubric = {
+          high:
+            track === 'academic'
+              ? 'Cites exact dataset/sample bounds, justifies methodology against alternatives, and clearly separates solo synthesis from co-author work.'
+              : 'Provides exact before/after baselines, owns specific design trade-offs, and names a concrete failure mode or lesson learned.',
+          medium:
+            'Recalls general project context and partial metrics, but requires prompting to separate individual ownership or explain alternatives.',
+          low:
+            'Repeats buzzwords or surface adjectives with no measurable baseline, unclear individual role, or contradictory numbers.'
+        };
+
+        return {
+          candidateQuestion: candidateQuestion,
+          evaluatorProbe: evaluatorProbe,
+          redFlag: redFlag,
+          starGuide: starGuide,
+          rubric: rubric
+        };
+      }
+
+      function auditClaims(rawText, track) {
+        var segments = extractClaims(rawText);
+        var analyzed = [];
+        var quantifiedCount = 0;
+        var flaggedCount = 0;
+        var scoreSum = 0;
+
+        segments.forEach(function (text, idx) {
+          var hasMetric = METRIC_RE.test(text);
+          var passiveHits = uniqueMatches(text, PASSIVE_RE);
+          var buzzHits = uniqueMatches(text, BUZZWORD_RE);
+          var superHits = uniqueMatches(text, SUPERLATIVE_RE);
+          var hasImpactVerb = IMPACT_VERBS_RE.test(text);
+
+          var flags = [];
+          if (!hasMetric) flags.push('Missing Metric');
+          if (passiveHits.length > 0) flags.push('Passive Ownership');
+          if (buzzHits.length > 0) flags.push('Vague Buzzwords');
+          if (superHits.length > 0) flags.push('Unsupported Superlative');
+          if (!hasImpactVerb && !hasMetric) flags.push('Weak Action Verb');
+
+          var claimScore = 55;
+          if (hasMetric) claimScore += 30;
+          if (hasImpactVerb) claimScore += 15;
+          claimScore -= passiveHits.length * 14;
+          claimScore -= buzzHits.length * 10;
+          claimScore -= superHits.length * 10;
+          if (!hasMetric && flags.length > 0) claimScore -= 8;
+          claimScore = Math.max(10, Math.min(100, claimScore));
+
+          if (hasMetric) quantifiedCount += 1;
+          if (flags.length > 0) flaggedCount += 1;
+          scoreSum += claimScore;
+
+          var details = buildQuestionsAndAnchors(text, flags, hasMetric, track);
+
+          analyzed.push({
+            id: idx + 1,
+            text: text,
+            hasMetric: hasMetric,
+            passiveHits: passiveHits,
+            buzzHits: buzzHits,
+            superHits: superHits,
+            flags: flags,
+            score: claimScore,
+            candidateQuestion: details.candidateQuestion,
+            evaluatorProbe: details.evaluatorProbe,
+            redFlag: details.redFlag,
+            starGuide: details.starGuide,
+            rubric: details.rubric
+          });
+        });
+
+        var total = analyzed.length;
+        var specificityScore = total > 0 ? Math.round(scoreSum / total) : 0;
+        var quantRatio = total > 0 ? Math.round((quantifiedCount / total) * 100) : 0;
+
+        return {
+          claims: analyzed,
+          total: total,
+          quantifiedCount: quantifiedCount,
+          flaggedCount: flaggedCount,
+          specificityScore: specificityScore,
+          quantRatio: quantRatio
+        };
+      }
+
+      function renderResults() {
+        if (!resultsEl || !claimInput) return;
+        var raw = claimInput.value || '';
+        if (!raw.trim()) {
+          lastExportText = '';
+          lastClaims = [];
+          resultsEl.innerHTML =
+            '<div class="rounded-lg border border-[#263242] bg-[#0e141b] p-5 text-xs text-[#94a3b8]">' +
+            'Paste resume bullets or statement paragraphs, or click <strong class="text-[#e6edf3]">Load Sample</strong> to run a local claim audit.' +
+            '</div>';
+          return;
+        }
+
+        var track = trackSelect ? trackSelect.value : 'engineering';
+        var audit = auditClaims(raw, track);
+        lastClaims = audit.claims;
+
+        if (audit.total === 0) {
+          lastExportText = '';
+          resultsEl.innerHTML =
+            '<div class="rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-4 text-xs text-[#fcd34d]">' +
+            'No complete claim sentences (>= 18 characters) detected yet. Add full resume bullets or essay sentences and run again.' +
+            '</div>';
+          return;
+        }
+
+        var exportLines = [
+          '=== ZEROCLOUD DUAL-MODE CLAIM AUDIT (' + activeMode.toUpperCase() + ' / TRACK: ' + track.toUpperCase() + ') ===',
+          'Specificity Score: ' + audit.specificityScore + '/100 | Quantified Claims: ' + audit.quantifiedCount + '/' + audit.total + ' (' + audit.quantRatio + '%) | Flagged: ' + audit.flaggedCount,
+          ''
+        ];
+
+        var kpiHtml =
+          '<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">' +
+            '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">' +
+              '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Claim Specificity Score</p>' +
+              '<p class="mt-1 text-2xl font-bold text-[#f8fafc]">' + audit.specificityScore + '/100</p>' +
+              '<p class="text-[11px] text-[#94a3b8]">Across ' + audit.total + ' parsed claims</p>' +
+            '</div>' +
+            '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">' +
+              '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Quantification Ratio</p>' +
+              '<p class="mt-1 text-2xl font-bold text-[#34d399]">' + audit.quantRatio + '%</p>' +
+              '<p class="text-[11px] text-[#94a3b8]">' + audit.quantifiedCount + ' of ' + audit.total + ' carry concrete metrics</p>' +
+            '</div>' +
+            '<div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">' +
+              '<p class="text-[11px] uppercase tracking-wider text-[#94a3b8]">Claims Flagged for Probing</p>' +
+              '<p class="mt-1 text-2xl font-bold text-[#fbbf24]">' + audit.flaggedCount + '</p>' +
+              '<p class="text-[11px] text-[#94a3b8]">Missing numbers, passive voice, or buzzwords</p>' +
+            '</div>' +
+          '</div>';
+
+        if (activeMode === 'candidate') {
+          var cardsHtml = audit.claims
+            .map(function (c) {
+              var statusBadge =
+                c.flags.length === 0
+                  ? '<span class="rounded border border-[#10b981]/40 bg-[#10b981]/10 px-2 py-0.5 text-[11px] font-semibold text-[#34d399]">Quantified (' + c.score + '/100)</span>'
+                  : '<span class="rounded border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-2 py-0.5 text-[11px] font-semibold text-[#fcd34d]">Needs Defense (' + c.score + '/100)</span>';
+
+              var flagChips =
+                c.flags.length === 0
+                  ? '<span class="rounded bg-[#10b981]/15 px-2 py-0.5 text-[11px] text-[#34d399]">Metric Verified</span>'
+                  : c.flags
+                      .map(function (f) {
+                        return '<span class="rounded border border-[#ef4444]/35 bg-[#ef4444]/10 px-2 py-0.5 text-[11px] text-[#fca5a5]">' + escapeHtml(f) + '</span>';
+                      })
+                      .join(' ');
+
+              exportLines.push(
+                '#' + c.id + ' [' + c.score + '/100] ' + c.text,
+                '  Flags: ' + (c.flags.join(', ') || 'None'),
+                '  Tough Follow-Up: ' + c.candidateQuestion,
+                '  STAR-S: ' + c.starGuide.situation,
+                '  STAR-T: ' + c.starGuide.task,
+                '  STAR-A: ' + c.starGuide.action,
+                '  STAR-R: ' + c.starGuide.result,
+                ''
+              );
+
+              return (
+                '<div class="rounded-lg border border-[#263242] bg-[#0e141b] p-4 space-y-3">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                    '<span class="font-mono text-xs font-semibold text-[#38bdf8]">Claim #' + c.id + '</span>' +
+                    statusBadge +
+                  '</div>' +
+                  '<p class="text-xs leading-relaxed text-[#e6edf3] border-l-2 border-[#38bdf8] pl-3">' + escapeHtml(c.text) + '</p>' +
+                  '<div class="flex flex-wrap gap-1.5">' + flagChips + '</div>' +
+                  '<div class="rounded border border-[#263242] bg-[#17212c] p-3">' +
+                    '<p class="text-[11px] font-semibold uppercase tracking-wider text-[#fbbf24]">Likely Interviewer Follow-Up</p>' +
+                    '<p class="mt-1 text-xs text-[#e6edf3]">' + escapeHtml(c.candidateQuestion) + '</p>' +
+                  '</div>' +
+                  '<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">' +
+                    '<div class="rounded border border-[#263242] bg-[#111820] p-2.5"><strong class="text-[#38bdf8]">S — Situation:</strong> <span class="text-[#cbd5e1]">' + escapeHtml(c.starGuide.situation) + '</span></div>' +
+                    '<div class="rounded border border-[#263242] bg-[#111820] p-2.5"><strong class="text-[#38bdf8]">T — Task:</strong> <span class="text-[#cbd5e1]">' + escapeHtml(c.starGuide.task) + '</span></div>' +
+                    '<div class="rounded border border-[#263242] bg-[#111820] p-2.5"><strong class="text-[#10b981]">A — Action:</strong> <span class="text-[#cbd5e1]">' + escapeHtml(c.starGuide.action) + '</span></div>' +
+                    '<div class="rounded border border-[#263242] bg-[#111820] p-2.5"><strong class="text-[#10b981]">R — Result:</strong> <span class="text-[#cbd5e1]">' + escapeHtml(c.starGuide.result) + '</span></div>' +
+                  '</div>' +
+                '</div>'
+              );
+            })
+            .join('');
+
+          lastExportText = exportLines.join('\n');
+          resultsEl.innerHTML = kpiHtml + '<div class="space-y-4">' + cardsHtml + '</div>';
+        } else {
+          // Evaluator Rubric Mode
+          var rubricRows = audit.claims
+            .map(function (c) {
+              exportLines.push(
+                '#' + c.id + ' [' + c.score + '/100] ' + c.text,
+                '  Verification Probe: ' + c.evaluatorProbe,
+                '  Red Flag: ' + c.redFlag,
+                '  High (3): ' + c.rubric.high,
+                '  Med  (2): ' + c.rubric.medium,
+                '  Low  (1): ' + c.rubric.low,
+                ''
+              );
+
+              return (
+                '<tr class="border-t border-[#263242] align-top">' +
+                  '<td class="px-3 py-3 font-mono font-semibold text-[#38bdf8]">#' + c.id + '<div class="mt-1 text-[10px] text-[#94a3b8]">' + c.score + '/100</div></td>' +
+                  '<td class="px-3 py-3 text-[#e6edf3] min-w-[200px]">' +
+                    '<div>' + escapeHtml(c.text) + '</div>' +
+                    '<div class="mt-1.5 text-[11px] text-[#fbbf24]"><strong>Probe:</strong> ' + escapeHtml(c.evaluatorProbe) + '</div>' +
+                    '<div class="mt-1 text-[11px] text-[#fca5a5]"><strong>Red Flag:</strong> ' + escapeHtml(c.redFlag) + '</div>' +
+                  '</td>' +
+                  '<td class="px-3 py-3 text-[#34d399] min-w-[170px]">' + escapeHtml(c.rubric.high) + '</td>' +
+                  '<td class="px-3 py-3 text-[#fcd34d] min-w-[170px]">' + escapeHtml(c.rubric.medium) + '</td>' +
+                  '<td class="px-3 py-3 text-[#fca5a5] min-w-[170px]">' + escapeHtml(c.rubric.low) + '</td>' +
+                '</tr>'
+              );
+            })
+            .join('');
+
+          lastExportText = exportLines.join('\n');
+          resultsEl.innerHTML =
+            kpiHtml +
+            '<div class="rounded-lg border border-[#263242] bg-[#0e141b] p-4">' +
+              '<h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-[#38bdf8]">Structured Evaluator Verification &amp; High/Med/Low Rubric Matrix</h3>' +
+              '<div class="table-scroll-wrap">' +
+                '<table class="w-full min-w-[780px] text-left text-xs leading-relaxed">' +
+                  '<thead class="bg-[#17212c] text-[#94a3b8]">' +
+                    '<tr>' +
+                      '<th class="px-3 py-2">#</th>' +
+                      '<th class="px-3 py-2">Claim, Verification Probe &amp; Red Flag</th>' +
+                      '<th class="px-3 py-2 text-[#34d399]">High (3 pts)</th>' +
+                      '<th class="px-3 py-2 text-[#fcd34d]">Medium (2 pts)</th>' +
+                      '<th class="px-3 py-2 text-[#fca5a5]">Low (1 pt)</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody>' + rubricRows + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>';
+        }
+      }
+
+      function setMode(nextMode) {
+        activeMode = nextMode;
+        modeButtons.forEach(function (btn) {
+          var isMatch = btn.getAttribute('data-mode') === nextMode;
+          if (isMatch) {
+            btn.classList.remove('border-[#263242]', 'bg-[#17212c]', 'text-[#cbd5e1]', 'font-medium');
+            btn.classList.add('border-[#38bdf8]', 'bg-[#38bdf8]/15', 'text-[#38bdf8]', 'font-semibold');
+          } else {
+            btn.classList.remove('border-[#38bdf8]', 'bg-[#38bdf8]/15', 'text-[#38bdf8]', 'font-semibold');
+            btn.classList.add('border-[#263242]', 'bg-[#17212c]', 'text-[#cbd5e1]', 'font-medium');
+          }
+        });
+
+        if (helperEl) {
+          if (nextMode === 'candidate') {
+            helperEl.innerHTML =
+              '<strong>Candidate Defense Mode:</strong> Surfaces weak ownership phrases, missing baseline metrics, and vague superlatives in your resume or essay—generating realistic tough follow-up questions and structured STAR defense cards.';
+          } else {
+            helperEl.innerHTML =
+              '<strong>Evaluator Rubric Mode:</strong> Converts each claim into structured interviewer probing questions, red-flag checks, and a calibrated High (3) / Medium (2) / Low (1) rubric table exportable as CSV.';
+          }
+        }
+        renderResults();
+      }
+
+      function triggerDownload(filename, content, mimeType) {
+        var blob = new Blob([content], { type: mimeType });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      modeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(btn.getAttribute('data-mode') || 'candidate');
+        });
+      });
+
+      if (trackSelect) {
+        trackSelect.addEventListener('change', function () {
+          if (claimInput) {
+            var val = claimInput.value.trim();
+            var isPreset =
+              val === TRACK_SAMPLES.engineering.trim() ||
+              val === TRACK_SAMPLES.product.trim() ||
+              val === TRACK_SAMPLES.academic.trim() ||
+              val === '';
+            if (isPreset) {
+              claimInput.value = TRACK_SAMPLES[trackSelect.value] || TRACK_SAMPLES.engineering;
+            }
+          }
+          renderResults();
+        });
+      }
+
+      if (runBtn) runBtn.addEventListener('click', renderResults);
+
+      if (loadSampleBtn) {
+        loadSampleBtn.addEventListener('click', function () {
+          var track = trackSelect ? trackSelect.value : 'engineering';
+          if (claimInput) {
+            claimInput.value = TRACK_SAMPLES[track] || TRACK_SAMPLES.engineering;
+            renderResults();
+          }
+        });
+      }
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          if (claimInput) {
+            claimInput.value = '';
+            renderResults();
+          }
+        });
+      }
+
+      if (fileUpload) {
+        fileUpload.addEventListener('change', function (evt) {
+          var file = evt.target && evt.target.files ? evt.target.files[0] : null;
+          if (!file || !claimInput) return;
+          var reader = new FileReader();
+          reader.onload = function (e) {
+            claimInput.value = String((e.target && e.target.result) || '');
+            renderResults();
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          if (!lastExportText) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(lastExportText).then(function () {
+              var orig = copyBtn.textContent;
+              copyBtn.textContent = 'Copied!';
+              setTimeout(function () { copyBtn.textContent = orig; }, 1400);
+            });
+          }
+        });
+      }
+
+      if (dlTxtBtn) {
+        dlTxtBtn.addEventListener('click', function () {
+          if (!lastExportText) return;
+          triggerDownload('interview-defense-guide.txt', lastExportText, 'text/plain;charset=utf-8');
+        });
+      }
+
+      if (dlCsvBtn) {
+        dlCsvBtn.addEventListener('click', function () {
+          var rows = [
+            ['Claim_ID', 'Specificity_Score', 'Has_Metric', 'Flags', 'Claim_Text', 'Verification_Probe', 'Red_Flag', 'High_3pt', 'Medium_2pt', 'Low_1pt']
+          ];
+          lastClaims.forEach(function (c) {
+            rows.push([
+              String(c.id),
+              String(c.score),
+              c.hasMetric ? 'YES' : 'NO',
+              c.flags.join('; ') || 'None',
+              c.text,
+              c.evaluatorProbe,
+              c.redFlag,
+              c.rubric.high,
+              c.rubric.medium,
+              c.rubric.low
+            ]);
+          });
+          var csv = rows
+            .map(function (r) {
+              return r
+                .map(function (cell) {
+                  return '"' + String(cell).replace(/"/g, '""') + '"';
+                })
+                .join(',');
+            })
+            .join('\n');
+          triggerDownload('interview-scoring-rubric.csv', csv, 'text/csv;charset=utf-8');
+        });
+      }
+
+      if (claimInput && !claimInput.value.trim()) {
+        claimInput.value = TRACK_SAMPLES.engineering;
+      }
+      renderResults();
+    })();
+  </script>
+</ToolLayout>
