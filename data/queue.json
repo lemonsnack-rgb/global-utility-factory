@@ -69,6 +69,105 @@
       "word_count": 882,
       "faq_count": 4,
       "build_mode": "direct_qa_verified"
+    },
+    {
+      "slug": "vendor-rfp-compliance-clause-matrix",
+      "title": "Vendor RFP & SOC2 Compliance Clause Matrix Evaluator",
+      "shortDescription": "Audit N vendor proposals against master security and procurement requirements locally with zero cloud data leakage.",
+      "description": "An enterprise-grade procurement evaluation workspace that pits 1 Master Security/RFP Policy against N vendor proposal responses or SOC 2 attestation briefs. Features dual modes for Procurement Buyers vs Vendor Bidders, automated regex-based compliance checks (e.g., breach notification windows, subprocessor liability, data residency), fuzzy clause-matching scoring, and an exportable cross-vendor decision matrix.",
+      "category": "Procurement & Compliance",
+      "affiliateCategory": "procurement",
+      "badge": "1:N Matrix + Zero Egress",
+      "modes": [
+        "Procurement Lead Audit",
+        "Vendor Pre-Flight Self-Check"
+      ],
+      "workflowType": "1:N Multi-Data Batch Analysis",
+      "status": "completed",
+      "priority": 4,
+      "source": "trend_hunter",
+      "discovered_at": "2026-12-08T06:43:46Z",
+      "specNotes": "Client-side rules: Tokenizes input clauses and performs n-gram Jaccard similarity scoring (thresholds: >=0.75 full match, 0.45-0.74 partial, <0.45 non-compliant). Pre-configured regex guards highlight high-risk terms (e.g., /\\b(?:no liability|indirect damages|sub-?processors? without consent|exceeds? 72 hours?|governing law outside)\\b/i). Mode toggles: 'Vendor Pre-Flight' provides inline remediation hints; 'Procurement Lead' produces a weighted ranking table (Security 40%, Legal 30%, SLA 30%). Export features: Instant RFC4180 CSV matrix and structured audit JSON with computed SHA-256 integrity hash of analyzed inputs.",
+      "completed_at": "2026-12-08T06:51:11Z",
+      "attempts": 3,
+      "word_count": 1133,
+      "faq_count": 4
+    },
+    {
+      "slug": "code-provenance-ai-attribution-auditor",
+      "title": "Dual-Mode Code Provenance & Clean-Room IP Auditor",
+      "shortDescription": "Sanitize internal IP, audit AI-assisted commits against license policies, and verify synthetic code boundaries locally.",
+      "description": "A privacy-first clean-room audit engine engineered for engineering managers and legal compliance teams. In Submitter Mode, developers sanitize AI-generated code snippets by stripping internal credentials, proprietary function signatures, and detecting hallucinated packages or dead domain typosquats. In Auditor Mode, teams compare N commit blocks against open-source licenses (GPL, Apache 2.0, MIT) and structural AI syntax markers to generate verifiable attribution certificates.",
+      "category": "Developer Local Pipelines",
+      "affiliateCategory": "dev",
+      "badge": "Bidirectional + IP Sandbox",
+      "modes": [
+        "Developer Pre-Commit Sanitizer",
+        "Compliance Auditor & Verifier"
+      ],
+      "workflowType": "Bidirectional Workflow",
+      "status": "pending",
+      "priority": 5,
+      "source": "trend_hunter",
+      "discovered_at": "2026-12-08T06:43:46Z",
+      "specNotes": "Engineered with client-side AST-like pattern heuristics: flags known AI boilerplate patterns (e.g., excessive generic docstrings, standard synthetic idioms), extracts all `import` and `require` statements to check against an in-memory denylist of 200+ known typosquatted or abandoned packages, and runs entropy-based credential detection (Shannon entropy > 4.5 for high-entropy secrets). Generates a cryptographic Client-Side Verification Token (Web Crypto SHA-256 hash of sanitized code + timestamp) and exports markdown/CSV attribution manifests."
+    },
+    {
+      "slug": "batch-peer-review-calibration-engine",
+      "title": "FERPA-Compliant Batch Student Peer Review & Grade Calibrator",
+      "shortDescription": "Normalize grading bias across multiple peer reviewers and generate anonymized student feedback slips with 100% local privacy.",
+      "description": "An academic evaluation workspace designed for professors and instructional staff handling confidential student coursework under FERPA guidelines. In TA/Instructor Mode, paste 1 Master Rubric alongside batch peer-review scoring sheets to detect grader bias (harsh vs rubber-stamp grading via Z-score analysis) and re-normalize scores. In Student Mode, generate individual redacted feedback slips where reviewer names are replaced with consistent cryptographic pseudo-IDs.",
+      "category": "Career & Academic Evaluation",
+      "affiliateCategory": "edtech",
+      "badge": "1:N Batch + FERPA Safe",
+      "modes": [
+        "Instructor Normalization & Bias Audit",
+        "Student Anonymized Feedback View"
+      ],
+      "workflowType": "1:N Multi-Data Batch Analysis",
+      "status": "pending",
+      "priority": 6,
+      "source": "trend_hunter",
+      "discovered_at": "2026-12-08T06:43:46Z",
+      "specNotes": "Algorithm specifications: Computes reviewer mean and variance to calculate standard Z-scores; reviewers with average deviation > 1.2 sigma are flagged as biased. Re-scaled grades use an iterative trimmed mean algorithm. Local PII sanitizer automatically scrubs emails, student ID numbers (pattern: /\\b[A-Z0-9]{8,10}\\b/), and student names, assigning deterministically salted identifiers (e.g., 'Student #7E4B'). Exports gradebook reconciliation CSVs ready for Canvas/Blackboard and batch printable text feedback sheets."
+    },
+    {
+      "slug": "forward-deployed-engineer-scenario-benchmarker",
+      "title": "Forward Deployed Engineer Case & Technical Rubric Benchmarker",
+      "shortDescription": "Evaluate architecture trade-offs, client empathy, and SLAs across candidate submissions against standard enterprise rubrics.",
+      "description": "A targeted hiring utility for Forward Deployed Engineer (FDE) and Solutions Architecture talent. Candidates toggle into Sandbox Mode to review a mock enterprise client crisis (e.g., legacy migration failure, SLA breach) and draft their technical architecture proposal under word-count and time constraints. Evaluators toggle into Benchmarking Mode to load N candidate proposals against a 4-pillar rubric (Customer De-escalation, Architectural Viability, TCO Estimation, Security/Compliance), generating anonymized comparative spider scores.",
+      "category": "HR & Blind Recruiting",
+      "affiliateCategory": "hr",
+      "badge": "Bidirectional + 1:N Matrix",
+      "modes": [
+        "Candidate Submission Sandbox",
+        "Hiring Panel Calibration Matrix"
+      ],
+      "workflowType": "Bidirectional Workflow",
+      "status": "pending",
+      "priority": 7,
+      "source": "trend_hunter",
+      "discovered_at": "2026-12-08T06:43:46Z",
+      "specNotes": "Client-side evaluation engine: parses quantitative architecture metrics (RTO/RPO commitments, AWS/GCP service citations, TCO dollar savings) and runs a semantic heuristic counter against 4 competency axes. Strips candidate identity headers and company names locally before committee display. Reviewer scoring interface provides 1-5 anchor scales with automated standard deviation calculation across reviewers. Exports debrief memos in clean Markdown and a candidate rank-order CSV matrix."
+    },
+    {
+      "slug": "incident-log-sla-breach-forensics-parser",
+      "title": "Zero-Egress Incident Log & SLA Downtime Forensics Parser",
+      "shortDescription": "Ingest gigabytes of sensitive server logs to calculate contractual SLA breaches, downtime penalties, and audit claims locally.",
+      "description": "A forensic audit tool for engineering leads and vendor management teams investigating high-stakes service outages without risking cloud data exposure. Accepts 1 Master SLA Contract specification (commitments like 99.95% uptime, 15-minute P1 MTTR, tiered rebate penalties) and parses N raw incident log files (CSV, Syslog, JSONLines). It strips IP addresses and session tokens locally, calculates exact downtime duration and financial SLA penalties, and outputs defensible vendor rebate claim packages.",
+      "category": "Procurement & Compliance",
+      "affiliateCategory": "procurement",
+      "badge": "1:N Multi-Log + Zero Egress",
+      "modes": [
+        "Vendor Claim Auditor",
+        "Service Provider SLA Verifier"
+      ],
+      "workflowType": "1:N Multi-Data Batch Analysis",
+      "status": "pending",
+      "priority": 8,
+      "source": "trend_hunter",
+      "discovered_at": "2026-12-08T06:43:46Z",
+      "specNotes": "Pure client-side streaming parser utilizing chunked FileReader API (handles multi-megabyte files smoothly in browser memory). Regex redactors scrub IPv4 (/\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b/), IPv6, bearer tokens, and UUIDs. Timestamp parser aligns heterogeneous ISO-8601, Unix epoch, and RFC-2822 timestamps into unified millisecond buckets to compute sliding-window downtime windows (continuous error rates > 5% over 5-minute spans). Outputs an audit-ready SLA Penalty Claim Packet with CSV breakdown and timeline SVG chart."
     }
   ]
 }

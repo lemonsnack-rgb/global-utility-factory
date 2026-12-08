@@ -2,13 +2,58 @@
   "monthly_budget_cap_usd": 70.0,
   "months": {
     "2026-12": {
-      "total_cost_usd": 0.0,
-      "total_input_tokens": 0,
-      "total_output_tokens": 0,
-      "api_calls": 0,
-      "tools_built": 3,
+      "total_cost_usd": 0.566633,
+      "total_input_tokens": 43709,
+      "total_output_tokens": 66809,
+      "api_calls": 4,
+      "tools_built": 4,
       "tools_failed": 0
     }
   },
-  "history": []
+  "history": [
+    {
+      "timestamp": "2026-12-08T06:43:46Z",
+      "agent": "1_trend_hunter",
+      "slug": "batch-ideation",
+      "model": "gemini-3.8-flash",
+      "input_tokens": 3711,
+      "output_tokens": 3162,
+      "cost_usd": 0.029282,
+      "status": "success",
+      "note": "Generated 5 utility blueprints"
+    },
+    {
+      "timestamp": "2026-12-08T06:46:47Z",
+      "agent": "2_builder_qa",
+      "slug": "vendor-rfp-compliance-clause-matrix",
+      "model": "gemini-3.8-flash",
+      "input_tokens": 1735,
+      "output_tokens": 20862,
+      "cost_usd": 0.159068,
+      "status": "initial_gen",
+      "note": "Initial component generation"
+    },
+    {
+      "timestamp": "2026-12-08T06:48:49Z",
+      "agent": "2_builder_qa",
+      "slug": "vendor-rfp-compliance-clause-matrix",
+      "model": "gemini-3.8-flash",
+      "input_tokens": 18492,
+      "output_tokens": 21203,
+      "cost_usd": 0.186761,
+      "status": "repair_1",
+      "note": "Static contract check failed:\n- Found only 1 'data-qa-faq' attributes; at least 4 are required."
+    },
+    {
+      "timestamp": "2026-12-08T06:51:03Z",
+      "agent": "2_builder_qa",
+      "slug": "vendor-rfp-compliance-clause-matrix",
+      "model": "gemini-3.8-flash",
+      "input_tokens": 19771,
+      "output_tokens": 21582,
+      "cost_usd": 0.191522,
+      "status": "repair_2",
+      "note": "Playwright QA failed:\n- Educational guide under [data-qa-guide] has only 698 words (minimum 700 required for AdSense compliance)."
+    }
+  ]
 }
