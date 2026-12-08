@@ -6,15 +6,23 @@ dist/
 # dependencies
 node_modules/
 
+# python virtualenv and caches
+agents/.venv/
+agents/__pycache__/
+**/__pycache__/
+*.pyc
+
 # logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-
+factory.log
+*.log
 
 # environment variables
 .env
+.env.local
 .env.production
 
 # macOS-specific files

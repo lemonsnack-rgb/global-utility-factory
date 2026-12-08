@@ -1,16 +1,336 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
+import ToolLayout from '../layouts/ToolLayout.astro';
+
+interface ToolMeta {
+  slug: string;
+  title: string;
+  shortDescription: string;
+  category: string;
+  badge?: string;
+  modes?: string[];
+  workflowType?: string;
+  affiliateCategory?: 'hr' | 'edtech' | 'procurement' | 'dev';
+}
+
+const toolModules = import.meta.glob('./tools/*.astro', { eager: true }) as Record<
+  string,
+  { toolMeta?: Partial<ToolMeta> }
+>;
+
+const titleCase = (raw: string) =>
+  raw
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+
+const discoveredTools: ToolMeta[] = Object.entries(toolModules)
+  .map(([filePath, mod]) => {
+    const fileSlug = path.basename(filePath, '.astro');
+    const meta = mod?.toolMeta && typeof mod.toolMeta === 'object' ? mod.toolMeta : {};
+    return {
+      slug: typeof meta.slug === 'string' && meta.slug.trim() ? meta.slug.trim() : fileSlug,
+      title: typeof meta.title === 'string' && meta.title.trim() ? meta.title.trim() : titleCase(fileSlug),
+      shortDescription:
+        typeof meta.shortDescription === 'string' && meta.shortDescription.trim()
+          ? meta.shortDescription.trim()
+          : '100% browser-local analytical utility with zero server uploads.',
+      category:
+        typeof meta.category === 'string' && meta.category.trim()
+          ? meta.category.trim()
+          : 'Client-Side Utilities',
+      badge: typeof meta.badge === 'string' && meta.badge.trim() ? meta.badge.trim() : '100% Local',
+      modes: Array.isArray(meta.modes) && meta.modes.length > 0 ? meta.modes : ['Local Execution'],
+      workflowType: typeof meta.workflowType === 'string' ? meta.workflowType : 'Client-Side Analysis',
+      affiliateCategory: meta.affiliateCategory || 'hr',
+    };
+  })
+  .sort((a, b) => a.title.localeCompare(b.title));
+
+const categories = Array.from(new Set(discoveredTools.map((t) => t.category)));
+const groupedTools = categories.map((category) => ({
+  category,
+  items: discoveredTools.filter((t) => t.category === category),
+}));
+
+let pendingQueuePreview: Array<{ slug: string; title: string; category: string; summary: string }> = [];
+try {
+  const queueFile = path.resolve(process.cwd(), 'data/queue.json');
+  if (fs.existsSync(queueFile)) {
+    const parsed = JSON.parse(fs.readFileSync(queueFile, 'utf-8'));
+    if (Array.isArray(parsed?.items)) {
+      pendingQueuePreview = parsed.items
+        .filter((item: any) => item?.status === 'pending')
+        .slice(0, 6)
+        .map((item: any) => ({
+          slug: String(item.slug || ''),
+          title: String(item.title || titleCase(String(item.slug || ''))),
+          category: String(item.category || 'Workflow Utility'),
+          summary: String(item.description || ''),
+        }));
+    }
+  }
+} catch {
+  pendingQueuePreview = [];
+}
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<ToolLayout
+  title="Privacy-First Browser Utilities for HR, Education & Compliance"
+  description="Free 100% client-side web utilities for blind document redaction, bidirectional interview readiness, and multi-document rubric scoring matrices. Zero uploads."
+  category="Directory"
+  affiliateCategory="hr"
+  isToolPage={false}
+>
+  <section class="rounded-xl border border-[#263242] bg-[#111820] p-6 sm:p-8">
+    <div class="max-w-3xl">
+      <p class="text-xs font-semibold uppercase tracking-wider text-[#10b981]">
+        Zero-Upload Browser Processing Suite
+      </p>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-[#f8fafc] sm:text-4xl">
+        Client-Side Verification, Redaction &amp; Scoring Matrices
+      </h1>
+      <p class="mt-3 text-sm leading-relaxed text-[#94a3b8] sm:text-base">
+        Built for recruiters, hiring panels, educators, and candidates who refuse to leak resumes, student essays,
+        or confidential proposals into third-party AI clouds. Every inspection, masking rule, and multi-item scoring
+        matrix runs strictly inside your browser's local RAM.
+      </p>
+
+      <div class="mt-5 flex flex-wrap gap-3 text-xs text-[#cbd5e1]">
+        <div class="rounded-lg border border-[#263242] bg-[#17212c] px-3 py-2">
+          <span class="font-semibold text-[#10b981]">Bidirectional Modes:</span> Submitter Pre-Check &amp; Evaluator Audit
+        </div>
+        <div class="rounded-lg border border-[#263242] bg-[#17212c] px-3 py-2">
+          <span class="font-semibold text-[#38bdf8]">1:N Batch Analysis:</span> Cross-Compare Up to 10 Documents Locally
+        </div>
+        <div class="rounded-lg border border-[#263242] bg-[#17212c] px-3 py-2">
+          <span class="font-semibold text-[#f59e0b]">Zero Server Egress:</span> Deterministic JS + Exportable CSV/TXT
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Search & Category Filter Bar -->
+  <section class="mt-6 rounded-xl border border-[#263242] bg-[#111820] p-4 sm:p-5" aria-label="Filter Utilities">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="relative flex-1">
+        <label for="tool-search" class="sr-only">Search utilities</label>
+        <input
+          id="tool-search"
+          type="search"
+          placeholder="Search utilities by workflow, compliance rule, or keyword..."
+          class="w-full rounded-lg border border-[#263242] bg-[#17212c] px-3.5 py-2 text-sm text-[#e6edf3] placeholder-[#64748b] focus:border-[#38bdf8] focus:outline-none"
+        />
+      </div>
+      <div class="flex flex-wrap items-center gap-2" id="category-filters">
+        <button
+          type="button"
+          data-filter-category="all"
+          class="rounded-md border border-[#38bdf8]/60 bg-[#38bdf8]/15 px-3 py-1.5 text-xs font-semibold text-[#38bdf8] transition-colors"
+        >
+          All ({discoveredTools.length})
+        </button>
+        {categories.map((cat) => (
+          <button
+            type="button"
+            data-filter-category={cat}
+            class="rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#cbd5e1] hover:border-[#38bdf8]/40 hover:text-white transition-colors"
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Discovered Tools Grid -->
+  {discoveredTools.length > 0 ? (
+    <section class="mt-8 space-y-10" id="tools-directory">
+      {groupedTools.map((group) => (
+        <div class="category-group" data-category-section={group.category}>
+          <div class="mb-4 flex items-center justify-between border-b border-[#263242] pb-2">
+            <h2 class="text-lg font-bold text-[#f8fafc]">{group.category}</h2>
+            <span class="text-xs font-mono text-[#94a3b8]">
+              {group.items.length} {group.items.length === 1 ? 'utility' : 'utilities'}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {group.items.map((tool) => (
+              <article
+                class="tool-card flex flex-col justify-between rounded-xl border border-[#263242] bg-[#111820] p-5 transition-colors hover:border-[#38bdf8]/50"
+                data-tool-category={tool.category}
+                data-tool-search={`${tool.title} ${tool.shortDescription} ${tool.category} ${(tool.modes || []).join(' ')}`.toLowerCase()}
+              >
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="rounded border border-[#10b981]/35 bg-[#10b981]/10 px-2 py-0.5 text-[11px] font-medium text-[#34d399]">
+                      100% Local
+                    </span>
+                    <span class="rounded border border-[#263242] bg-[#17212c] px-2 py-0.5 text-[11px] font-mono text-[#94a3b8]">
+                      {tool.badge}
+                    </span>
+                  </div>
+
+                  <h3 class="mt-3 text-base font-bold leading-snug text-[#f8fafc]">
+                    <a href={`/tools/${tool.slug}`} class="hover:text-[#38bdf8] transition-colors">
+                      {tool.title}
+                    </a>
+                  </h3>
+
+                  <p class="mt-2 text-xs leading-relaxed text-[#94a3b8]">
+                    {tool.shortDescription}
+                  </p>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-[#263242]/80">
+                  <div class="mb-3 flex flex-wrap gap-1.5">
+                    {(tool.modes || []).map((mode) => (
+                      <span class="rounded bg-[#17212c] px-2 py-0.5 text-[11px] text-[#cbd5e1] border border-[#263242]">
+                        {mode}
+                      </span>
+                    ))}
+                  </div>
+
+                  <a
+                    href={`/tools/${tool.slug}`}
+                    class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#17212c] border border-[#263242] px-3.5 py-2 text-xs font-semibold text-[#38bdf8] hover:bg-[#1e2b39] hover:border-[#38bdf8]/50 transition-colors"
+                  >
+                    <span>Launch Local Tool</span>
+                    <span aria-hidden="true">-&gt;</span>
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  ) : (
+    <section class="mt-8 rounded-xl border border-[#263242] bg-[#111820] p-6">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-[#263242] pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-[#f8fafc]">Factory Queue Ready — Initial Utilities Pending Build</h2>
+          <p class="mt-1 text-xs text-[#94a3b8]">
+            The autonomous pipeline automatically registers every QA-verified page placed in
+            <code class="text-[#38bdf8]">src/pages/tools/*.astro</code>.
+          </p>
+        </div>
+        <span class="inline-flex items-center rounded border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-2.5 py-1 text-xs font-mono text-[#fbbf24]">
+          {pendingQueuePreview.length} Queued Blueprints
+        </span>
+      </div>
+
+      {pendingQueuePreview.length > 0 && (
+        <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {pendingQueuePreview.map((item) => (
+            <div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+              <span class="text-[11px] font-medium text-[#38bdf8]">{item.category}</span>
+              <h3 class="mt-1 text-sm font-semibold text-[#f8fafc]">{item.title}</h3>
+              <p class="mt-1.5 text-xs leading-relaxed text-[#94a3b8]">{item.summary}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )}
+
+  <div
+    id="no-filter-results"
+    class="mt-6 hidden rounded-xl border border-[#263242] bg-[#111820] p-6 text-center text-sm text-[#94a3b8]"
+  >
+    No utilities match your current filter. Clear the search input or switch back to <strong class="text-[#e6edf3]">All</strong>.
+  </div>
+
+  <!-- Editorial Architecture Overview -->
+  <section class="mt-10 rounded-xl border border-[#263242] bg-[#111820] p-6 sm:p-8">
+    <h2 class="text-xl font-bold text-[#f8fafc]">Why ZeroCloud Local Architecture Matters</h2>
+    <div class="mt-4 grid grid-cols-1 gap-5 md:grid-cols-3">
+      <div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <h3 class="text-sm font-semibold text-[#10b981]">1. Zero-Upload Privacy Guarantee</h3>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">
+          Applicant resumes, student assignments, and vendor bids contain regulated PII and intellectual property.
+          Uploading them to external chatbots creates GDPR, FERPA, and NDA compliance risk. All regex inspection,
+          anonymization, and scoring here execute strictly in local browser memory.
+        </p>
+      </div>
+      <div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <h3 class="text-sm font-semibold text-[#38bdf8]">2. Bidirectional Dual-Mode Workflows</h3>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">
+          Every assessment workflow has two sides. Our utilities support both the submitter preparing clean,
+          defensible submissions and the evaluator auditing, redacting, or building structured rubrics across batches.
+        </p>
+      </div>
+      <div class="rounded-lg border border-[#263242] bg-[#17212c] p-4">
+        <h3 class="text-sm font-semibold text-[#f59e0b]">3. Deterministic 1:N Comparison Matrices</h3>
+        <p class="mt-2 text-xs leading-relaxed text-[#cbd5e1]">
+          Instead of single-turn prose summaries, batch analyzers cross-score up to ten documents against weighted
+          criteria simultaneously, highlighting blind-hiring leaks and exporting clean CSV/TXT records instantly.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var searchInput = document.getElementById('tool-search');
+      var filterButtons = document.querySelectorAll('[data-filter-category]');
+      var cards = document.querySelectorAll('.tool-card');
+      var groups = document.querySelectorAll('.category-group');
+      var emptyNotice = document.getElementById('no-filter-results');
+      var activeCategory = 'all';
+
+      function applyFilters() {
+        if (!cards.length) return;
+        var query = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+        var visibleCount = 0;
+
+        cards.forEach(function (card) {
+          var cardCat = card.getAttribute('data-tool-category') || '';
+          var cardText = card.getAttribute('data-tool-search') || '';
+          var matchesCat = activeCategory === 'all' || cardCat === activeCategory;
+          var matchesQuery = !query || cardText.indexOf(query) !== -1;
+          var show = matchesCat && matchesQuery;
+          card.style.display = show ? '' : 'none';
+          if (show) visibleCount += 1;
+        });
+
+        groups.forEach(function (group) {
+          var groupCards = group.querySelectorAll('.tool-card');
+          var anyVisible = false;
+          groupCards.forEach(function (c) {
+            if (c.style.display !== 'none') anyVisible = true;
+          });
+          group.style.display = anyVisible ? '' : 'none';
+        });
+
+        if (emptyNotice) {
+          if (visibleCount === 0) {
+            emptyNotice.classList.remove('hidden');
+          } else {
+            emptyNotice.classList.add('hidden');
+          }
+        }
+      }
+
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeCategory = btn.getAttribute('data-filter-category') || 'all';
+          filterButtons.forEach(function (other) {
+            other.classList.remove('border-[#38bdf8]/60', 'bg-[#38bdf8]/15', 'text-[#38bdf8]', 'font-semibold');
+            other.classList.add('border-[#263242]', 'bg-[#17212c]', 'text-[#cbd5e1]', 'font-medium');
+          });
+          btn.classList.remove('border-[#263242]', 'bg-[#17212c]', 'text-[#cbd5e1]', 'font-medium');
+          btn.classList.add('border-[#38bdf8]/60', 'bg-[#38bdf8]/15', 'text-[#38bdf8]', 'font-semibold');
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+      }
+    })();
+  </script>
+</ToolLayout>

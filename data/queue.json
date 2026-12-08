@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "slug": "blind-document-compliance-checker-redactor",
+      "title": "Blind Document Compliance Checker & Batch PII Redactor",
+      "shortDescription": "Bidirectional browser-local workspace to pre-audit resumes/essays for bias triggers or batch-redact PII across candidate packets into clean [REDACTED] exports.",
+      "description": "A 100% client-side bidirectional compliance tool supporting Submitter Pre-Check Mode (detecting and highlighting names, emails, phones, street addresses, school/university names, graduation years, and age/gender proxy terms with a 0-100 Blind Compliance Score) and Evaluator Batch Redaction Mode (batch-masking one or multiple documents separated by --- or uploaded files, replacing identifiers with [REDACTED] or typed tags, and exporting clean TXT/CSV packets).",
+      "category": "HR & Blind Recruiting",
+      "affiliateCategory": "hr",
+      "badge": "Bidirectional + Batch",
+      "modes": [
+        "Submitter Pre-Check",
+        "Evaluator Batch Redaction"
+      ],
+      "workflowType": "Bidirectional + Batch Local Redaction",
+      "status": "pending",
+      "priority": 1,
+      "source": "core_seed",
+      "specNotes": "Must include toggle buttons [data-qa-mode-toggle] switching between Submitter Pre-Check Mode and Evaluator Batch Redaction Mode. Include granular PII category toggles (Names, Emails/Phones, Addresses, Universities/Schools, Graduation Years, Age/Gender Proxy Words), highlighted diff preview, itemized findings table, 0-100 Blind Compliance Score, batch multi-document separator (---) or multi-file TXT upload, Copy output, and Download .txt / .csv audit report."
+    },
+    {
+      "slug": "dual-mode-interview-defense-generator",
+      "title": "Dual-Mode Interview Defense & Rubric Verification Generator",
+      "shortDescription": "Analyze resumes or personal statements locally to expose unquantified claims and generate Candidate STAR defense guides or Evaluator High/Med/Low scoring rubrics.",
+      "description": "A 100% browser-local bidirectional interview and thesis audit tool. Candidate Mode parses resumes, cover letters, or essays to flag vague buzzwords, unquantified achievements missing metrics/percentages/timelines, passive voice clusters, and unsupported superlatives, outputting targeted tough follow-up questions and structured STAR defense prompts. Evaluator Mode turns the exact same claims into structured interviewer verification probes and an exportable High/Medium/Low rubric table.",
+      "category": "Career & Academic Evaluation",
+      "affiliateCategory": "hr",
+      "badge": "Candidate + Evaluator",
+      "modes": [
+        "Candidate Defense Mode",
+        "Evaluator Rubric Mode"
+      ],
+      "workflowType": "Bidirectional Claim Auditing",
+      "status": "pending",
+      "priority": 2,
+      "source": "core_seed",
+      "specNotes": "Must include toggle buttons [data-qa-mode-toggle] for Candidate Defense Mode vs Evaluator Rubric Mode. Parse sentences locally for metrics/numbers, action verbs vs passive voice, buzzwords (synergy, dynamic, results-driven, etc.), and scope gaps; compute Claim Specificity Score, generate tailored probing follow-up questions, STAR defense framework cards in Candidate Mode, and High/Medium/Low rubric criteria table in Evaluator Mode with Copy + TXT/CSV export."
+    },
+    {
+      "slug": "batch-candidate-rubric-matrix",
+      "title": "1:N Batch Candidate & Essay Rubric Comparison Matrix",
+      "shortDescription": "Cross-score up to 10 resumes or student essays against 1 job description or rubric simultaneously in browser RAM with weighted match scores and PII violation flags.",
+      "description": "A 100% client-side multi-document evaluation matrix that accepts 1 Job Description or Assignment Rubric (with configurable weighted criteria, must-have keywords, and knockout requirements) alongside up to 10 candidate resumes or student essays (via dynamic multi-slot cards, bulk delimiter paste, or multi-file TXT upload). Computes weighted match scores, matched/missing keywords, knockout alerts, and blind-compliance PII flags across all entries in a sortable side-by-side matrix table with CSV/TXT export.",
+      "category": "Batch Scoring & Decision Matrices",
+      "affiliateCategory": "edtech",
+      "badge": "1:N Matrix (Up to 10)",
+      "modes": [
+        "HR JD vs Resumes Matrix",
+        "Academic Rubric vs Essays Matrix"
+      ],
+      "workflowType": "1:N Multi-Data Batch Analysis",
+      "status": "pending",
+      "priority": 3,
+      "source": "core_seed",
+      "specNotes": "Must include mode toggle [data-qa-mode-toggle] switching presets/labels between HR JD vs Resumes (up to 10) and Academic Rubric vs Essays (up to 10). Allow editing weighted criteria/keywords + knockout terms, adding/removing up to 10 submission cards (or importing via delimiter/TXT files), sorting the side-by-side results table by score/blind-status/knockout, inspecting per-candidate keyword hit/miss + PII flags, and exporting matrix as CSV/TXT."
+    }
+  ]
+}

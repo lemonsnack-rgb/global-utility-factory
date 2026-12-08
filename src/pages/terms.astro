@@ -1,0 +1,37 @@
+---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  title="Terms of Use"
+  description="Terms of service and responsible usage guidelines for ZeroCloud Tools client-side compliance and scoring utilities."
+  category="Legal"
+  isToolPage={false}
+>
+  <article class="prose-guide rounded-xl border border-[#263242] bg-[#111820] p-6 sm:p-8">
+    <h1 class="text-2xl font-bold text-[#f8fafc] sm:text-3xl">Terms of Use</h1>
+    <p class="mt-2 text-xs font-mono text-[#94a3b8]">Last Updated: December 2026</p>
+
+    <h2>1. Acceptance of Terms</h2>
+    <p>
+      By accessing or using any utility on <strong>ZeroCloud Tools</strong>, you agree to these Terms of Use. All tools
+      are provided free of charge on an "as-is" and "as-available" basis for informational, analytical, and workflow
+      productivity purposes.
+    </p>
+
+    <h2>2. Human-in-the-Loop Verification</h2>
+    <p>
+      Our client-side redaction patterns, interview defense prompts, and rubric scoring matrices apply deterministic
+      heuristics and pattern matching locally in your browser. Automated redaction and scoring assist human reviewers
+      and do not constitute legal advice, formal compliance certification, or final employment/academic decisions.
+      Always inspect redacted documents before sharing them externally.
+    </p>
+
+    <h2>3. Intellectual Property &amp; Acceptable Use</h2>
+    <p>
+      You retain full ownership of all text, resumes, essays, and rubrics processed in your browser. You may not attempt
+      to disrupt static site hosting infrastructure, scrape pages abusively, or misrepresent heuristic output as an
+      official regulatory audit.
+    </p>
+  </article>
+</ToolLayout>

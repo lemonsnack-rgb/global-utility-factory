@@ -1,0 +1,45 @@
+---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  title="Privacy Policy — Zero-Upload Local Execution"
+  description="How ZeroCloud Tools processes resumes, essays, and structured matrices exclusively in local browser RAM with zero server storage."
+  category="Legal"
+  isToolPage={false}
+>
+  <article class="prose-guide rounded-xl border border-[#263242] bg-[#111820] p-6 sm:p-8">
+    <h1 class="text-2xl font-bold text-[#f8fafc] sm:text-3xl">Privacy Policy</h1>
+    <p class="mt-2 text-xs font-mono text-[#94a3b8]">Last Updated: December 2026</p>
+
+    <h2>1. Client-Side Only Document Processing</h2>
+    <p>
+      Every interactive utility hosted on <strong>ZeroCloud Tools</strong> executes text parsing, personally identifiable
+      information (PII) detection, redaction, and scoring calculations strictly inside your browser using standard
+      JavaScript and Web APIs. Text you paste or files you load into any tool workspace are never transmitted to our
+      servers, logged to databases, or shared with third-party AI training endpoints.
+    </p>
+
+    <h2>2. Temporary Memory Lifecycle</h2>
+    <p>
+      Documents loaded into our tools remain solely in volatile browser memory during your active tab session. Closing
+      or refreshing the browser tab clears all pasted inputs and computed outputs immediately unless you explicitly copy
+      or download an exported <code>.txt</code> or <code>.csv</code> file to your local device.
+    </p>
+
+    <h2>3. Advertising, Affiliate Links &amp; Analytics</h2>
+    <p>
+      ZeroCloud Tools keeps core utilities free without account walls through contextual partner recommendations and
+      optional display advertising (such as Google AdSense). Third-party advertising networks may use cookies or standard
+      browser storage in accordance with their own privacy policies to serve relevant ads and measure aggregate traffic.
+      Outbound partner links marked as sponsored/affiliate may earn a referral commission at no cost to you.
+    </p>
+
+    <h2>4. Compliance Suitability (GDPR, EEO, FERPA)</h2>
+    <p>
+      Because document payloads do not leave your device, HR practitioners performing blind resume screening and
+      educators applying rubric matrices maintain full custody over candidate and student records. Organizations remain
+      responsible for verifying final redacted outputs prior to external distribution.
+    </p>
+  </article>
+</ToolLayout>

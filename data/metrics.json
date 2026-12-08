@@ -1,0 +1,14 @@
+{
+  "monthly_budget_cap_usd": 70.0,
+  "months": {
+    "2026-12": {
+      "total_cost_usd": 0.0,
+      "total_input_tokens": 0,
+      "total_output_tokens": 0,
+      "api_calls": 0,
+      "tools_built": 0,
+      "tools_failed": 0
+    }
+  },
+  "history": []
+}

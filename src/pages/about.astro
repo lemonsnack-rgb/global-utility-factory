@@ -1,0 +1,46 @@
+---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  title="About & Architecture Methodology"
+  description="Learn how ZeroCloud Tools delivers bidirectional, multi-document browser utilities without server uploads or API latency."
+  category="Methodology"
+  isToolPage={false}
+>
+  <article class="prose-guide rounded-xl border border-[#263242] bg-[#111820] p-6 sm:p-8">
+    <h1 class="text-2xl font-bold text-[#f8fafc] sm:text-3xl">About ZeroCloud Global Utility Factory</h1>
+
+    <p>
+      <strong>ZeroCloud Tools</strong> builds deterministic, high-utility browser applications engineered for workflows
+      where single-prompt chatbots fall short. Instead of sending confidential resumes, student papers, or multi-vendor
+      RFP records across external APIs, each utility runs directly inside your browser runtime.
+    </p>
+
+    <h2>Three Core Engineering Standards</h2>
+    <ul>
+      <li>
+        <strong>Bidirectional Workflow Design:</strong> Every evaluation problem involves a submitter and a reviewer.
+        Our tools provide mode toggles so candidates can audit their own documents before submission while HR teams or
+        instructors can mask PII and build structured rubrics from the exact same interface.
+      </li>
+      <li>
+        <strong>1:N Multi-Document Matrix Analysis:</strong> Real screening requires comparing multiple candidates or
+        submissions side-by-side against a single job description or grading rubric—something linear chat windows
+        handle poorly.
+      </li>
+      <li>
+        <strong>Zero-Egress Verification:</strong> Every core parser, scorer, and redactor relies purely on client-side
+        JavaScript regular expressions, tokenization, and Web Blob exports so sensitive records never leave local RAM.
+      </li>
+    </ul>
+
+    <h2>Quality Assurance &amp; Open Support</h2>
+    <p>
+      Before any utility is published to our static directory, it passes automated production build checks and mobile
+      headless browser verification (375px viewport integrity, zero console errors, interactive mode switching, and
+      numeric edge-case safety). If these tools save your team time, consider supporting ongoing maintenance via our
+      <strong>Support Project</strong> link in the header.
+    </p>
+  </article>
+</ToolLayout>
