@@ -49,9 +49,9 @@ fi
 echo "[factory] Running agents/2_builder_qa.py..."
 python agents/2_builder_qa.py
 
-# Stage and commit any generated/updated tools and queue/metrics artifacts
-if [ -n "$(git status --porcelain src/pages/tools data 2>/dev/null || true)" ]; then
-  git add src/pages/tools data
+# Stage, commit, and push newly built tools & queue/metrics artifacts
+if [ -n "$(git status --porcelain src/pages/tools data public site.config.json 2>/dev/null || true)" ]; then
+  git add src/pages/tools data public site.config.json
   if ! git diff --cached --quiet; then
     git commit -m "feat(factory): publish QA-verified utility ($(date -u '+%Y-%m-%d %H:%M UTC'))"
     if git remote get-url origin >/dev/null 2>&1; then
@@ -63,6 +63,21 @@ if [ -n "$(git status --porcelain src/pages/tools data 2>/dev/null || true)" ]; 
   fi
 else
   echo "[factory] No changes in src/pages/tools or data to commit."
+fi
+
+# Run post-deploy operations: IndexNow ping, Gate #4 drafts, digest & Discord/Telegram alerts
+echo "[factory] Running agents/3_post_deploy_ops.py..."
+python agents/3_post_deploy_ops.py || echo "[warn] 3_post_deploy_ops encountered a non-fatal error."
+
+# Commit updated ops_state & launch drafts if modified
+if [ -n "$(git status --porcelain data/ops_state.json docs/launch-drafts 2>/dev/null || true)" ]; then
+  git add data/ops_state.json docs/launch-drafts
+  if ! git diff --cached --quiet; then
+    git commit -m "chore(ops): sync IndexNow state and Gate #4 drafts [skip ci]"
+    if git remote get-url origin >/dev/null 2>&1; then
+      git push origin main || echo "[warn] Failed to push ops_state commit."
+    fi
+  fi
 fi
 
 echo "[factory] Run finished at $(date -u '+%Y-%m-%dT%H:%M:%SZ')"

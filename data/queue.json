@@ -18,7 +18,7 @@
       "priority": 1,
       "source": "core_seed",
       "specNotes": "Must include toggle buttons [data-qa-mode-toggle] switching between Submitter Pre-Check Mode and Evaluator Batch Redaction Mode. Include granular PII category toggles (Names, Emails/Phones, Addresses, Universities/Schools, Graduation Years, Age/Gender Proxy Words), highlighted diff preview, itemized findings table, 0-100 Blind Compliance Score, batch multi-document separator (---) or multi-file TXT upload, Copy output, and Download .txt / .csv audit report.",
-      "completed_at": "2026-12-08T05:21:58Z",
+      "completed_at": "2026-12-08T05:37:52Z",
       "attempts": 1,
       "word_count": 890,
       "faq_count": 4,
