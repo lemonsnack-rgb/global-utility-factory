@@ -3,7 +3,7 @@ title: "We Built Free Zero-Upload Browser Tools for Blind Resume Redaction and 1
 published: false
 description: "Why uploading candidate resumes or student essays to third-party AI clouds creates GDPR and FERPA risk—and how deterministic client-side tooling solves multi-document evaluation in browser RAM."
 tags: webdev, privacy, astro, javascript
-canonical_url: https://global-utility-factory.pages.dev/
+canonical_url: https://global-utility-factory.lemonsnack.workers.dev/
 ---
 
 Every hiring manager, graduate admissions reviewer, and engineering candidate runs into the same privacy vs. efficiency paradox:
@@ -19,7 +19,7 @@ To fix this without charging subscription fees or storing a single byte of user 
 
 ## Tool #1: Blind Document Compliance Checker & Batch PII Redactor
 
-**URL:** `https://global-utility-factory.pages.dev/tools/blind-document-compliance-checker-redactor`
+**URL:** `https://global-utility-factory.lemonsnack.workers.dev/tools/blind-document-compliance-checker-redactor`
 
 Most redaction scripts fail because they serve only one side of the table. We engineered this utility as a **bidirectional workspace**:
 
@@ -32,7 +32,7 @@ Instead of sequential string replacements that corrupt overlapping matches, the 
 
 ## Tool #3: 1:N Batch Candidate & Essay Rubric Comparison Matrix
 
-**URL:** `https://global-utility-factory.pages.dev/tools/batch-candidate-rubric-matrix`
+**URL:** `https://global-utility-factory.lemonsnack.workers.dev/tools/batch-candidate-rubric-matrix`
 
 Single-input chat prompts break down the moment you need to compare 6–10 candidates or student essays against one shared rubric.
 
@@ -53,7 +53,7 @@ With one click, it computes normalized 0–100 weighted scores, flags knockout f
 - **Mobile QA:** Every tool is verified headlessly in Playwright at a `375x812` mobile viewport (`scrollWidth <= 375`, zero console errors, interactive mode switching, and numeric edge-case validation).
 
 > **Try it locally in your browser (no signup required):**
-> - Blind Compliance & Batch Redactor: https://global-utility-factory.pages.dev/tools/blind-document-compliance-checker-redactor
-> - 1:N Candidate & Rubric Comparison Matrix: https://global-utility-factory.pages.dev/tools/batch-candidate-rubric-matrix
+> - Blind Compliance & Batch Redactor: https://global-utility-factory.lemonsnack.workers.dev/tools/blind-document-compliance-checker-redactor
+> - 1:N Candidate & Rubric Comparison Matrix: https://global-utility-factory.lemonsnack.workers.dev/tools/batch-candidate-rubric-matrix
 
 *(Note: Review all automated redactions before external distribution. Feedback on additional PII patterns or rubric export formats is welcome in the comments!)*

@@ -3,17 +3,17 @@ title: "Dual-Mode Interview Defense & Rubric Verification Generator — Free 100
 published: false
 description: "Analyze resumes or personal statements locally to expose unquantified claims and generate Candidate STAR defense guides or Evaluator High/Med/Low scoring rubrics."
 tags: webdev, privacy, productivity, javascript
-canonical_url: https://global-utility-factory.pages.dev/tools/dual-mode-interview-defense-generator
+canonical_url: https://global-utility-factory.lemonsnack.workers.dev/tools/dual-mode-interview-defense-generator
 ---
 
-> **HUMAN-IN-THE-LOOP GATE #4:** Generated automatically for review. Never auto-published. Confirm live URL `https://global-utility-factory.pages.dev/tools/dual-mode-interview-defense-generator` before publishing.
+> **HUMAN-IN-THE-LOOP GATE #4:** Generated automatically for review. Never auto-published. Confirm live URL `https://global-utility-factory.lemonsnack.workers.dev/tools/dual-mode-interview-defense-generator` before publishing.
 
 ## Dev.to Article Draft (`published: false`)
 
 Many teams avoid pasting sensitive resumes, academic drafts, or internal proposals into external SaaS apps because of GDPR, FERPA, and NDA exposure. We built **Dual-Mode Interview Defense & Rubric Verification Generator** so the entire workflow executes strictly inside local browser RAM with zero server uploads.
 
 ### Live Tool
-- **Direct Utility:** https://global-utility-factory.pages.dev/tools/dual-mode-interview-defense-generator
+- **Direct Utility:** https://global-utility-factory.lemonsnack.workers.dev/tools/dual-mode-interview-defense-generator
 - **Zero-Upload Guarantee:** All regex inspection, scoring, and CSV/TXT Blob exports run locally in your browser.
 
 ### Supported Bidirectional / Batch Modes
@@ -36,7 +36,7 @@ Free zero-upload browser tool: Dual-Mode Interview Defense & Rubric Verification
 Sharing a privacy-first client-side web utility we built for teams that need structured local analysis without uploading sensitive documents to external servers:
 
 **Dual-Mode Interview Defense & Rubric Verification Generator**
-https://global-utility-factory.pages.dev/tools/dual-mode-interview-defense-generator
+https://global-utility-factory.lemonsnack.workers.dev/tools/dual-mode-interview-defense-generator
 
 - Runs 100% in local browser RAM (no login, no file uploads)
 - Workflow modes: Candidate Defense Mode, Evaluator Rubric Mode

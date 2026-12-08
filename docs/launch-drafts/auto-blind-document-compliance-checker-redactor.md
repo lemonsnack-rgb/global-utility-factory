@@ -3,17 +3,17 @@ title: "Blind Document Compliance Checker & Batch PII Redactor — Free 100% Cli
 published: false
 description: "Bidirectional browser-local workspace to pre-audit resumes/essays for bias triggers or batch-redact PII across candidate packets into clean [REDACTED] exports."
 tags: webdev, privacy, productivity, javascript
-canonical_url: https://global-utility-factory.pages.dev/tools/blind-document-compliance-checker-redactor
+canonical_url: https://global-utility-factory.lemonsnack.workers.dev/tools/blind-document-compliance-checker-redactor
 ---
 
-> **HUMAN-IN-THE-LOOP GATE #4:** Generated automatically for review. Never auto-published. Confirm live URL `https://global-utility-factory.pages.dev/tools/blind-document-compliance-checker-redactor` before publishing.
+> **HUMAN-IN-THE-LOOP GATE #4:** Generated automatically for review. Never auto-published. Confirm live URL `https://global-utility-factory.lemonsnack.workers.dev/tools/blind-document-compliance-checker-redactor` before publishing.
 
 ## Dev.to Article Draft (`published: false`)
 
 Many teams avoid pasting sensitive resumes, academic drafts, or internal proposals into external SaaS apps because of GDPR, FERPA, and NDA exposure. We built **Blind Document Compliance Checker & Batch PII Redactor** so the entire workflow executes strictly inside local browser RAM with zero server uploads.
 
 ### Live Tool
-- **Direct Utility:** https://global-utility-factory.pages.dev/tools/blind-document-compliance-checker-redactor
+- **Direct Utility:** https://global-utility-factory.lemonsnack.workers.dev/tools/blind-document-compliance-checker-redactor
 - **Zero-Upload Guarantee:** All regex inspection, scoring, and CSV/TXT Blob exports run locally in your browser.
 
 ### Supported Bidirectional / Batch Modes
@@ -36,7 +36,7 @@ Free zero-upload browser tool: Blind Document Compliance Checker & Batch PII Red
 Sharing a privacy-first client-side web utility we built for teams that need structured local analysis without uploading sensitive documents to external servers:
 
 **Blind Document Compliance Checker & Batch PII Redactor**
-https://global-utility-factory.pages.dev/tools/blind-document-compliance-checker-redactor
+https://global-utility-factory.lemonsnack.workers.dev/tools/blind-document-compliance-checker-redactor
 
 - Runs 100% in local browser RAM (no login, no file uploads)
 - Workflow modes: Submitter Pre-Check, Evaluator Batch Redaction
