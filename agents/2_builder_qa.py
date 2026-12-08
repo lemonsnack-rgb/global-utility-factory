@@ -20,6 +20,7 @@ Autonomous Utility Builder + Mobile Playwright QA + 3-Attempt Self-Healing Loop.
 """
 
 import argparse
+import json
 import os
 import re
 import signal
