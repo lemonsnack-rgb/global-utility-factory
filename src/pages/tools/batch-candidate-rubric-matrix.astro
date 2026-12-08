@@ -202,11 +202,13 @@ const faqItems = [
             Bulk Import (---)
           </button>
           <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors">
-            <span>Upload .txt Files</span>
-            <input id="batch-file-upload" type="file" accept=".txt,.md" multiple class="sr-only" />
+            <span>Upload PDF / DOCX / TXT (Max 2 MB &times; 10)</span>
+            <input id="batch-file-upload" type="file" accept=".pdf,.docx,.txt,.md,.csv,.log" multiple class="sr-only" />
           </label>
         </div>
       </div>
+
+      <div id="upload-status" class="hidden"></div>
 
       <div id="bulk-import-box" class="hidden rounded-lg border border-[#263242] bg-[#111820] p-3 space-y-2">
         <p class="text-xs text-[#94a3b8]">
@@ -503,6 +505,7 @@ const faqItems = [
       var bulkPasteEl = document.getElementById('bulk-paste-area');
       var applyBulkBtn = document.getElementById('btn-apply-bulk');
       var batchUploadEl = document.getElementById('batch-file-upload');
+      var uploadStatusEl = document.getElementById('upload-status');
       var runBtn = document.querySelector('[data-qa-run]');
       var resultsEl = document.getElementById('qa-results-panel');
       var copyMdBtn = document.getElementById('btn-copy-md');
@@ -1036,27 +1039,25 @@ const faqItems = [
       }
 
       if (batchUploadEl) {
-        batchUploadEl.addEventListener('change', function (evt) {
-          var files = evt.target && evt.target.files ? Array.from(evt.target.files).slice(0, MAX_SUBMISSIONS) : [];
+        batchUploadEl.addEventListener('change', async function (evt) {
+          var files = evt.target && evt.target.files ? Array.from(evt.target.files) : [];
+          evt.target.value = '';
           if (files.length === 0) return;
-          var loaded = [];
-          var done = 0;
-          files.forEach(function (file, idx) {
-            var reader = new FileReader();
-            reader.onload = function (e) {
-              loaded[idx] = {
-                label: file.name.replace(/\.(txt|md)$/i, ''),
-                text: String((e.target && e.target.result) || '')
-              };
-              done += 1;
-              if (done === files.length) {
-                submissionsState = loaded.filter(Boolean).slice(0, MAX_SUBMISSIONS);
-                renderSubmissionsEditor();
-                computeMatrix();
-              }
-            };
-            reader.readAsText(file);
-          });
+
+          var extractor = window.ZeroCloudDocExtractor;
+          if (!extractor) return;
+          extractor.renderStatus(uploadStatusEl, null, 'Extracting files locally in browser RAM...');
+
+          var result = await extractor.extractFiles(files, { maxFiles: MAX_SUBMISSIONS });
+          extractor.renderStatus(uploadStatusEl, result);
+
+          if (result.documents.length > 0) {
+            submissionsState = result.documents.slice(0, MAX_SUBMISSIONS).map(function (doc) {
+              return { label: doc.label, text: doc.text };
+            });
+            renderSubmissionsEditor();
+            computeMatrix();
+          }
         });
       }
 

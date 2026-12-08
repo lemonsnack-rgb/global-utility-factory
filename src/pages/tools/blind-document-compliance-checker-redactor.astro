@@ -172,10 +172,12 @@ const faqItems = [
           Document Text (In Batch Mode, separate multiple resumes/essays with <code class="text-[#38bdf8]">---</code> on its own line)
         </label>
         <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors">
-          <span>Import .txt / .md Files</span>
-          <input id="file-upload" type="file" accept=".txt,.md,.csv,.log" multiple class="sr-only" />
+          <span>Upload PDF / DOCX / TXT (Max 2 MB &times; 10)</span>
+          <input id="file-upload" type="file" accept=".pdf,.docx,.txt,.md,.csv,.log" multiple class="sr-only" />
         </label>
       </div>
+
+      <div id="upload-status" class="hidden"></div>
 
       <textarea
         id="doc-input"
@@ -416,6 +418,7 @@ const faqItems = [
       var loadSampleBtn = document.getElementById('btn-load-sample');
       var clearBtn = document.getElementById('btn-clear-input');
       var fileUpload = document.getElementById('file-upload');
+      var uploadStatusEl = document.getElementById('upload-status');
       var copyBtn = document.getElementById('btn-copy-clean');
       var dlTxtBtn = document.getElementById('btn-download-txt');
       var dlCsvBtn = document.getElementById('btn-download-csv');
@@ -970,27 +973,26 @@ const faqItems = [
       }
 
       if (fileUpload) {
-        fileUpload.addEventListener('change', function (evt) {
+        fileUpload.addEventListener('change', async function (evt) {
           var files = evt.target && evt.target.files ? Array.from(evt.target.files) : [];
+          evt.target.value = '';
           if (files.length === 0) return;
-          var loaded = [];
-          var doneCount = 0;
-          files.forEach(function (file, idx) {
-            var reader = new FileReader();
-            reader.onload = function (e) {
-              loaded[idx] = String((e.target && e.target.result) || '').trim();
-              doneCount += 1;
-              if (doneCount === files.length && docInput) {
-                docInput.value = loaded.filter(Boolean).join('\n---\n');
-                if (files.length > 1) {
-                  setMode('evaluator');
-                } else {
-                  renderAnalysis();
-                }
-              }
-            };
-            reader.readAsText(file);
-          });
+
+          var extractor = window.ZeroCloudDocExtractor;
+          if (!extractor) return;
+          extractor.renderStatus(uploadStatusEl, null, 'Extracting text locally in browser RAM...');
+
+          var result = await extractor.extractFiles(files, { maxFiles: 10 });
+          extractor.renderStatus(uploadStatusEl, result);
+
+          if (result.documents.length > 0 && docInput) {
+            docInput.value = result.documents.map(function (d) { return d.text; }).join('\n---\n');
+            if (result.documents.length > 1) {
+              setMode('evaluator');
+            } else {
+              renderAnalysis();
+            }
+          }
         });
       }
 

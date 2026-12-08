@@ -125,10 +125,12 @@ const faqItems = [
           Resume Bullet Points, Cover Letter, or Statement of Purpose
         </label>
         <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors">
-          <span>Import .txt / .md File</span>
-          <input id="file-upload" type="file" accept=".txt,.md" class="sr-only" />
+          <span>Upload PDF / DOCX / TXT (Max 2 MB)</span>
+          <input id="file-upload" type="file" accept=".pdf,.docx,.txt,.md,.csv,.log" class="sr-only" />
         </label>
       </div>
+
+      <div id="upload-status" class="hidden"></div>
 
       <textarea
         id="claim-input"
@@ -353,6 +355,7 @@ const faqItems = [
       var loadSampleBtn = document.getElementById('btn-load-sample');
       var clearBtn = document.getElementById('btn-clear-input');
       var fileUpload = document.getElementById('file-upload');
+      var uploadStatusEl = document.getElementById('upload-status');
       var copyBtn = document.getElementById('btn-copy-output');
       var dlTxtBtn = document.getElementById('btn-download-txt');
       var dlCsvBtn = document.getElementById('btn-download-csv');
@@ -783,15 +786,22 @@ const faqItems = [
       }
 
       if (fileUpload) {
-        fileUpload.addEventListener('change', function (evt) {
-          var file = evt.target && evt.target.files ? evt.target.files[0] : null;
-          if (!file || !claimInput) return;
-          var reader = new FileReader();
-          reader.onload = function (e) {
-            claimInput.value = String((e.target && e.target.result) || '');
+        fileUpload.addEventListener('change', async function (evt) {
+          var files = evt.target && evt.target.files ? Array.from(evt.target.files) : [];
+          evt.target.value = '';
+          if (files.length === 0 || !claimInput) return;
+
+          var extractor = window.ZeroCloudDocExtractor;
+          if (!extractor) return;
+          extractor.renderStatus(uploadStatusEl, null, 'Extracting text locally in browser RAM...');
+
+          var result = await extractor.extractFiles(files, { maxFiles: 1 });
+          extractor.renderStatus(uploadStatusEl, result);
+
+          if (result.documents.length > 0) {
+            claimInput.value = result.documents[0].text;
             renderResults();
-          };
-          reader.readAsText(file);
+          }
         });
       }
 

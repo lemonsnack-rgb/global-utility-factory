@@ -5,6 +5,7 @@ dist/
 
 # dependencies
 node_modules/
+public/vendor/pdfjs/
 
 # python virtualenv and caches
 agents/.venv/

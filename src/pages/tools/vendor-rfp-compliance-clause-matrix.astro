@@ -50,7 +50,7 @@ const faqItems = [
             <span class="inline-flex items-center rounded-md border border-[#10b981]/30 bg-[#10b981]/10 px-2.5 py-0.5 text-xs font-medium text-[#10b981]">
               {toolMeta.badge}
             </span>
-            <span class="text-xs font-mono text-[#94a3b8]">Air-Gapped Client-Side RAM Sandbox</span>
+            <span class="text-xs font-mono text-[#94a3b8]">100% Local &middot; No Cloud Uploads</span>
           </div>
           <h1 class="mt-2 text-2xl font-bold tracking-tight text-[#e6edf3] sm:text-3xl">
             {toolMeta.title}
@@ -139,11 +139,11 @@ const faqItems = [
 
         <!-- Import / Action Controls -->
         <div class="rounded-xl border border-[#263242] bg-[#111820] p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <label class="cursor-pointer inline-flex items-center gap-1.5 rounded border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#e6edf3] hover:border-[#38bdf8] transition-colors">
               <svg class="w-3.5 h-3.5 text-[#38bdf8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-              Upload Briefs (.txt, .json)
-              <input type="file" id="file-uploader" accept=".txt,.json,.csv,.md" class="hidden" />
+              Upload Vendor PDF / DOCX / TXT (Max 2 MB &times; 10)
+              <input type="file" id="file-uploader" accept=".pdf,.docx,.txt,.json,.csv,.md,.log" multiple class="hidden" />
             </label>
             <button
               type="button"
@@ -160,6 +160,7 @@ const faqItems = [
           >
             Reset Workspace
           </button>
+          <div id="upload-status" class="hidden w-full"></div>
         </div>
       </section>
 
@@ -173,11 +174,11 @@ const faqItems = [
                 2. Vendor Proposals &amp; SOC 2 Excerpts
               </h2>
             </div>
-            <span class="text-xs font-mono text-[#10b981]">Format: Vendor Name ::: Proposal Text</span>
+            <span class="text-xs font-mono text-[#10b981]">Multiple files auto-formatted per vendor (Max 2 MB/file)</span>
           </div>
 
           <p class="mt-3 text-xs text-[#94a3b8]">
-            Enter 1 or N vendor proposals. Separate individual vendors using <code class="text-[#10b981] font-mono">=== VENDOR: Vendor Name ===</code> dividers.
+            Upload multiple vendor files or paste proposals below using <code class="text-[#10b981] font-mono">=== VENDOR: Vendor Name ===</code> dividers.
           </p>
 
           <textarea
@@ -641,6 +642,7 @@ SLA-01: 99.99% guaranteed high-availability SLA backed by a 50% monthly service 
   var loadSampleBtn = document.getElementById('load-sample-btn');
   var clearBtn = document.getElementById('clear-all-btn');
   var fileUploader = document.getElementById('file-uploader');
+  var uploadStatusEl = document.getElementById('upload-status');
   var modeProcurementBtn = document.getElementById('mode-procurement-btn');
   var modeVendorBtn = document.getElementById('mode-vendor-btn');
   var modeHelperText = document.getElementById('mode-helper-text');
@@ -1266,20 +1268,30 @@ SLA-01: 99.99% guaranteed high-availability SLA backed by a 50% monthly service 
     });
   }
 
-  // File Upload Reader (Text/JSON/CSV)
-  function handleFileUpload(e) {
-    var file = e.target.files && e.target.files[0];
-    if (!file) return;
+  // File Upload Reader (PDF/DOCX/TXT/JSON/CSV with 2 MB cost-defense limit)
+  async function handleFileUpload(e) {
+    var files = e.target && e.target.files ? Array.from(e.target.files) : [];
+    if (e.target) e.target.value = '';
+    if (files.length === 0) return;
 
-    var reader = new FileReader();
-    reader.onload = function(evt) {
-      var content = evt.target.result;
-      if (typeof content === 'string') {
-        vendorInput.value = content;
-        executeAnalysis();
-      }
-    };
-    reader.readAsText(file);
+    var extractor = window.ZeroCloudDocExtractor;
+    if (!extractor) return;
+    extractor.renderStatus(uploadStatusEl, null, 'Extracting vendor proposals locally in browser RAM...');
+
+    var result = await extractor.extractFiles(files, { maxFiles: 10 });
+    extractor.renderStatus(uploadStatusEl, result);
+
+    if (result.documents.length > 0 && vendorInput) {
+      vendorInput.value = result.documents
+        .map(function (doc) {
+          if (doc.text.indexOf('=== VENDOR:') !== -1) {
+            return doc.text;
+          }
+          return '=== VENDOR: ' + doc.label + ' ===\n' + doc.text;
+        })
+        .join('\n\n');
+      executeAnalysis();
+    }
   }
 
   // Event Listeners

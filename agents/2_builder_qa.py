@@ -387,6 +387,9 @@ Pass `<ToolLayout title={{toolMeta.title}} description={{toolMeta.shortDescripti
 3. VISUAL & DESIGN SYSTEM:
    - Dark slate aesthetic matching ToolLayout (`#0b0f14` canvas, `#111820` cards, `#17212c` inputs, `#263242` borders, `#e6edf3` primary text, `#94a3b8` secondary text, `#10b981` emerald privacy/pass, `#38bdf8` sky actions, `#f59e0b` amber warnings, `#ef4444` red errors).
    - FORBIDDEN design clichés: NO purple/violet accents, NO glowing neon borders, NO pulsing pills, NO gradient headline text, NO grid background overlays.
+   - Beginner-friendly plain English UX:
+     - Write clear, non-technical labels and helper text for HR, educators, procurement teams, or applicants. Avoid developer jargon like "air-gapped RAM sandbox" or "deterministic engine" in UI labels.
+     - Never force first-time users to manually type cryptic delimiter syntax (`:::`, `===`) if file uploads or "+ Add" buttons can handle multiple documents automatically.
    - Mobile-first responsive layout verified at **375px width**: wrap any wide `<pre>` or `<table>` inside `<div class="table-scroll-wrap">` (`overflow-x: auto; max-width: 100%`) and ensure every grid/flex child has `min-w-0` so `scrollWidth <= 375`.
 
 4. INTERACTIVE CLIENT-SIDE ENGINE (`<script is:inline>`):
@@ -397,17 +400,17 @@ Pass `<ToolLayout title={{toolMeta.title}} description={{toolMeta.shortDescripti
    - Include:
      - Mode toggle buttons with attribute `data-qa-mode-toggle` (at least 2 buttons matching the modes in `toolMeta.modes`, updating active UI state, explanatory helper text, and analysis mode).
      - Primary action button with attribute `data-qa-run` (e.g., "Run Local Analysis").
-     - `Load Sample` and `Clear` buttons, plus optional client-side `.txt`/`.md`/`.csv` file upload (`FileReader`) that works seamlessly without any server.
+     - `Load Sample` and `Clear` buttons, plus client-side file upload supporting `.pdf,.docx,.txt,.md,.csv` (`accept=".pdf,.docx,.txt,.md,.csv"`), labeled clearly with `Max 2 MB/file · 100% Local`, an adjacent `<div id="upload-status" class="hidden"></div>`, and wired asynchronously to `window.ZeroCloudDocExtractor.extractFiles(files, {{ maxFiles: ... }})` + `window.ZeroCloudDocExtractor.renderStatus(statusEl, result)` instead of raw `FileReader` (so PDF, DOCX, and 2 MB cost-defense caps work automatically without any server).
      - Results container with attribute `data-qa-results` containing clear summary metrics, highlighted/redacted output or comparison matrix table, Copy Results button (with visual "Copied!" confirmation), Download `.txt` button, and Download `.csv` button using `Blob` + `URL.createObjectURL`.
    - Defensive math & rendering: ALWAYS guard against division by zero (`denom > 0 ? ... : 0`), null/empty inputs, and use an `escapeHtml()` helper before injecting user text into `innerHTML`. Never allow `NaN`, `Infinity`, `undefined`, or `[object Object]` to appear anywhere in the DOM (and do NOT even write those programming token strings in the prose text!).
 
 5. ADSENSE HIGH-VALUE EDITORIAL GUIDE (`<article data-qa-guide class="prose-guide ...">`):
    - Place below the interactive tool inside `<article data-qa-guide class="prose-guide mt-10 rounded-xl border border-[#263242] bg-[#111820] p-6 sm:p-8">`.
-   - Write **850 to 1,100 words** (strictly > 750 words!) of authoritative, native-level English technical documentation organized with clear `<h2>` and `<h3>` headings:
+   - Write **900 to 1,150 words** (strictly > 750 words!) of authoritative, native-level English technical documentation organized with clear `<h2>` and `<h3>` headings:
      1) **How This Client-Side Engine Works** (concrete explanation of tokenization, regex/heuristic passes, weighting formulas, and browser RAM isolation)
      2) **Step-by-Step Real-World Workflows** (walk through both Mode 1 Submitter/Candidate and Mode 2 Evaluator/Batch workflows with realistic scenarios)
      3) **Scoring Methodology & Compliance Edge Cases** (include a crisp comparison table wrapped in `.table-scroll-wrap` and practical limitations/human-review guidance)
-     4) **Frequently Asked Questions** containing **4 detailed FAQ blocks**, each having attribute `data-qa-faq` on its `<details>` or container `<div>`, matching the exact `faqItems` passed to `ToolLayout` for JSON-LD schema!
+     4) **Frequently Asked Questions** containing **4 separate `<details data-qa-faq ...>` elements** (put `data-qa-faq` on EACH of the 4 `<details>` blocks, NOT on a single parent wrapper), matching the exact 4 `faqItems` passed to `ToolLayout` for JSON-LD schema!
 
 Remember: Output ONLY the complete, valid `.astro` file starting with `---`.
 """
