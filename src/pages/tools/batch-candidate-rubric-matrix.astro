@@ -11,6 +11,8 @@ export const toolMeta = {
   modes: ['HR JD vs Resumes Matrix', 'Academic Rubric vs Essays Matrix'],
   workflowType: '1:N Multi-Data Batch Analysis',
   affiliateCategory: 'edtech' as const,
+  inputSummary: '1 Job Description/rubric + up to 10 resumes/essays (PDF/DOCX/TXT)',
+  outputSummary: 'Ranked comparison matrix, knockout/PII flags & CSV export',
 };
 
 const faqItems = [
@@ -45,6 +47,9 @@ const faqItems = [
   affiliateCategory="edtech"
   faqItems={faqItems}
   isToolPage={true}
+  inputGuide="1 Job Description or grading rubric (Step 1) plus up to 10 candidate resumes or student essays (Step 2, PDF/DOCX/TXT, Max 2 MB/file)."
+  outputGuide="Ranked side-by-side comparison matrix, weighted skill match scores, knockout & PII leak alerts, and CSV/TXT/Markdown exports."
+  sampleTip="Pre-loaded with 1 rubric and 4 scored examples (Strong Match, PII Leak, Knockout Miss, Short Draft). Drop your own files into Step 2 or click Clear Submissions."
 >
   <section class="rounded-xl border border-[#263242] bg-[#111820] p-5 sm:p-7">
     <div class="flex flex-col gap-3 border-b border-[#263242] pb-5">
@@ -131,7 +136,12 @@ const faqItems = [
 
       <div class="space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-[#94a3b8]">Weighted Rubric Rows (Name, Keywords, Weight)</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-[#94a3b8]">Weighted Rubric Rows (Name, Keywords, Weight)</span>
+            <span class="rounded border border-[#10b981]/40 bg-[#10b981]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#34d399]">
+              Required
+            </span>
+          </div>
           <button
             type="button"
             id="btn-add-criterion"
@@ -145,8 +155,11 @@ const faqItems = [
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label for="knockout-input" class="block text-xs font-medium text-[#cbd5e1]">
-            Mandatory Knockout Terms (comma-separated)
+          <label for="knockout-input" class="flex flex-wrap items-center gap-2 text-xs font-medium text-[#cbd5e1]">
+            <span>Mandatory Knockout Terms (comma-separated)</span>
+            <span class="rounded border border-[#263242] bg-[#17212c] px-1.5 py-0.5 text-[10px] font-medium text-[#94a3b8]">
+              Optional
+            </span>
           </label>
           <input
             id="knockout-input"
@@ -156,8 +169,11 @@ const faqItems = [
           />
         </div>
         <div>
-          <label for="min-words-input" class="block text-xs font-medium text-[#cbd5e1]">
-            Minimum Word Threshold
+          <label for="min-words-input" class="flex flex-wrap items-center gap-2 text-xs font-medium text-[#cbd5e1]">
+            <span>Minimum Word Threshold</span>
+            <span class="rounded border border-[#263242] bg-[#17212c] px-1.5 py-0.5 text-[10px] font-medium text-[#94a3b8]">
+              Optional
+            </span>
           </label>
           <input
             id="min-words-input"
@@ -201,12 +217,24 @@ const faqItems = [
           >
             Bulk Import (---)
           </button>
-          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#263242] bg-[#17212c] px-3 py-1.5 text-xs font-medium text-[#38bdf8] hover:border-[#38bdf8]/50 transition-colors">
-            <span>Upload PDF / DOCX / TXT (Max 2 MB &times; 10)</span>
-            <input id="batch-file-upload" type="file" accept=".pdf,.docx,.txt,.md,.csv,.log" multiple class="sr-only" />
-          </label>
         </div>
       </div>
+
+      <div
+        id="upload-dropzone"
+        role="button"
+        tabindex="0"
+        aria-label="Upload up to 10 PDF, DOCX, or TXT files"
+        class="flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[#263242] bg-[#111820] px-4 py-3 text-center cursor-pointer transition-colors hover:border-[#38bdf8]/60"
+      >
+        <p class="text-xs font-semibold text-[#38bdf8]">
+          Drop up to 10 PDF, DOCX, or TXT files here, or click to browse
+        </p>
+        <p class="text-[11px] text-[#94a3b8]">
+          Max 2 MB/file &middot; Auto-fills submission slots &middot; 100% Local
+        </p>
+      </div>
+      <input id="batch-file-upload" type="file" accept=".pdf,.docx,.txt,.md,.csv,.log" multiple class="sr-only" />
 
       <div id="upload-status" class="hidden"></div>
 
@@ -505,6 +533,7 @@ const faqItems = [
       var bulkPasteEl = document.getElementById('bulk-paste-area');
       var applyBulkBtn = document.getElementById('btn-apply-bulk');
       var batchUploadEl = document.getElementById('batch-file-upload');
+      var uploadDropzone = document.getElementById('upload-dropzone');
       var uploadStatusEl = document.getElementById('upload-status');
       var runBtn = document.querySelector('[data-qa-run]');
       var resultsEl = document.getElementById('qa-results-panel');
@@ -1038,27 +1067,34 @@ const faqItems = [
         });
       }
 
+      async function processBatchFiles(files) {
+        if (!files || files.length === 0) return;
+        var extractor = window.ZeroCloudDocExtractor;
+        if (!extractor) return;
+        extractor.renderStatus(uploadStatusEl, null, 'Extracting files locally in browser RAM...');
+
+        var result = await extractor.extractFiles(files, { maxFiles: MAX_SUBMISSIONS });
+        extractor.renderStatus(uploadStatusEl, result);
+
+        if (result.documents.length > 0) {
+          submissionsState = result.documents.slice(0, MAX_SUBMISSIONS).map(function (doc) {
+            return { label: doc.label, text: doc.text };
+          });
+          renderSubmissionsEditor();
+          computeMatrix();
+        }
+      }
+
       if (batchUploadEl) {
-        batchUploadEl.addEventListener('change', async function (evt) {
+        batchUploadEl.addEventListener('change', function (evt) {
           var files = evt.target && evt.target.files ? Array.from(evt.target.files) : [];
           evt.target.value = '';
-          if (files.length === 0) return;
-
-          var extractor = window.ZeroCloudDocExtractor;
-          if (!extractor) return;
-          extractor.renderStatus(uploadStatusEl, null, 'Extracting files locally in browser RAM...');
-
-          var result = await extractor.extractFiles(files, { maxFiles: MAX_SUBMISSIONS });
-          extractor.renderStatus(uploadStatusEl, result);
-
-          if (result.documents.length > 0) {
-            submissionsState = result.documents.slice(0, MAX_SUBMISSIONS).map(function (doc) {
-              return { label: doc.label, text: doc.text };
-            });
-            renderSubmissionsEditor();
-            computeMatrix();
-          }
+          processBatchFiles(files);
         });
+      }
+
+      if (uploadDropzone && batchUploadEl && window.ZeroCloudDocExtractor && window.ZeroCloudDocExtractor.bindDropzone) {
+        window.ZeroCloudDocExtractor.bindDropzone(uploadDropzone, batchUploadEl, processBatchFiles);
       }
 
       if (runBtn) runBtn.addEventListener('click', computeMatrix);

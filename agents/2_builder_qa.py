@@ -380,9 +380,11 @@ export const toolMeta = {{
   modes: {json.dumps(modes)},
   workflowType: '{workflow_type}',
   affiliateCategory: '{aff_cat}',
+  inputSummary: '<concise 1-line summary of what users paste or upload>',
+  outputSummary: '<concise 1-line summary of scores, tables, and exports returned>',
 }};
 ```
-Pass `<ToolLayout title={{toolMeta.title}} description={{toolMeta.shortDescription}} category={{toolMeta.category}} slug={{toolMeta.slug}} affiliateCategory="{aff_cat}" faqItems={{faqItems}} isToolPage={{true}}>`.
+Pass `<ToolLayout title={{toolMeta.title}} description={{toolMeta.shortDescription}} category={{toolMeta.category}} slug={{toolMeta.slug}} affiliateCategory="{aff_cat}" faqItems={{faqItems}} isToolPage={{true}} inputGuide="<1 clear sentence describing what to provide>" outputGuide="<1 clear sentence describing exact outputs & exports>" sampleTip="<1 clear sentence explaining the pre-loaded sample & how to replace it>">`.
 
 3. VISUAL & DESIGN SYSTEM:
    - Dark slate aesthetic matching ToolLayout (`#0b0f14` canvas, `#111820` cards, `#17212c` inputs, `#263242` borders, `#e6edf3` primary text, `#94a3b8` secondary text, `#10b981` emerald privacy/pass, `#38bdf8` sky actions, `#f59e0b` amber warnings, `#ef4444` red errors).
@@ -390,6 +392,7 @@ Pass `<ToolLayout title={{toolMeta.title}} description={{toolMeta.shortDescripti
    - Beginner-friendly plain English UX:
      - Write clear, non-technical labels and helper text for HR, educators, procurement teams, or applicants. Avoid developer jargon like "air-gapped RAM sandbox" or "deterministic engine" in UI labels.
      - Never force first-time users to manually type cryptic delimiter syntax (`:::`, `===`) if file uploads or "+ Add" buttons can handle multiple documents automatically.
+     - For multi-field forms, label each input block clearly with `Required` or `Optional` badges so first-time users know what can be skipped.
    - Mobile-first responsive layout verified at **375px width**: wrap any wide `<pre>` or `<table>` inside `<div class="table-scroll-wrap">` (`overflow-x: auto; max-width: 100%`) and ensure every grid/flex child has `min-w-0` so `scrollWidth <= 375`.
 
 4. INTERACTIVE CLIENT-SIDE ENGINE (`<script is:inline>`):
@@ -400,7 +403,7 @@ Pass `<ToolLayout title={{toolMeta.title}} description={{toolMeta.shortDescripti
    - Include:
      - Mode toggle buttons with attribute `data-qa-mode-toggle` (at least 2 buttons matching the modes in `toolMeta.modes`, updating active UI state, explanatory helper text, and analysis mode).
      - Primary action button with attribute `data-qa-run` (e.g., "Run Local Analysis").
-     - `Load Sample` and `Clear` buttons, plus client-side file upload supporting `.pdf,.docx,.txt,.md,.csv` (`accept=".pdf,.docx,.txt,.md,.csv"`), labeled clearly with `Max 2 MB/file · 100% Local`, an adjacent `<div id="upload-status" class="hidden"></div>`, and wired asynchronously to `window.ZeroCloudDocExtractor.extractFiles(files, {{ maxFiles: ... }})` + `window.ZeroCloudDocExtractor.renderStatus(statusEl, result)` instead of raw `FileReader` (so PDF, DOCX, and 2 MB cost-defense caps work automatically without any server).
+     - `Load Sample` and `Clear` buttons, plus a dashed Drag-and-Drop upload zone (`id="upload-dropzone"`) paired with `<input type="file" accept=".pdf,.docx,.txt,.md,.csv" ... class="sr-only" />`, clearly displaying `Drop PDF, DOCX, or TXT files here, or click to browse` and `Max 2 MB/file · 100% Local`, an adjacent `<div id="upload-status" class="hidden"></div>`, and wired asynchronously via `window.ZeroCloudDocExtractor.bindDropzone(dropzoneEl, fileInputEl, handler)` + `window.ZeroCloudDocExtractor.extractFiles(files, {{ maxFiles: ... }})` + `window.ZeroCloudDocExtractor.renderStatus(statusEl, result)` instead of raw `FileReader` (so PDF, DOCX, drag-and-drop, and 2 MB cost-defense caps work automatically without any server).
      - Results container with attribute `data-qa-results` containing clear summary metrics, highlighted/redacted output or comparison matrix table, Copy Results button (with visual "Copied!" confirmation), Download `.txt` button, and Download `.csv` button using `Blob` + `URL.createObjectURL`.
    - Defensive math & rendering: ALWAYS guard against division by zero (`denom > 0 ? ... : 0`), null/empty inputs, and use an `escapeHtml()` helper before injecting user text into `innerHTML`. Never allow `NaN`, `Infinity`, `undefined`, or `[object Object]` to appear anywhere in the DOM (and do NOT even write those programming token strings in the prose text!).
 

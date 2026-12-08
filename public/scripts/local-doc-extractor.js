@@ -445,9 +445,66 @@
     el.textContent = parts.join(' ');
   }
 
+  function bindDropzone(dropzoneEl, fileInputEl, onFilesSelected) {
+    if (!dropzoneEl || !fileInputEl) return;
+
+    var activeClasses = ['border-[#38bdf8]', 'bg-[#38bdf8]/10'];
+    function setHighlight(on) {
+      for (var i = 0; i < activeClasses.length; i++) {
+        if (on) {
+          dropzoneEl.classList.add(activeClasses[i]);
+        } else {
+          dropzoneEl.classList.remove(activeClasses[i]);
+        }
+      }
+    }
+
+    ['dragenter', 'dragover'].forEach(function (evName) {
+      dropzoneEl.addEventListener(evName, function (evt) {
+        evt.preventDefault();
+        evt.stopPropagation();
+        setHighlight(true);
+      });
+    });
+
+    ['dragleave', 'dragend'].forEach(function (evName) {
+      dropzoneEl.addEventListener(evName, function (evt) {
+        evt.preventDefault();
+        evt.stopPropagation();
+        setHighlight(false);
+      });
+    });
+
+    dropzoneEl.addEventListener('drop', function (evt) {
+      evt.preventDefault();
+      evt.stopPropagation();
+      setHighlight(false);
+      var dt = evt.dataTransfer;
+      var files = dt && dt.files ? Array.from(dt.files) : [];
+      if (files.length > 0 && typeof onFilesSelected === 'function') {
+        onFilesSelected(files);
+      }
+    });
+
+    dropzoneEl.addEventListener('click', function (evt) {
+      if (evt.target === fileInputEl) return;
+      if (dropzoneEl.tagName === 'LABEL') return;
+      if (evt.target && typeof evt.target.closest === 'function' && evt.target.closest('label')) return;
+      fileInputEl.click();
+    });
+
+    dropzoneEl.addEventListener('keydown', function (evt) {
+      if (evt.key === 'Enter' || evt.key === ' ') {
+        evt.preventDefault();
+        fileInputEl.click();
+      }
+    });
+  }
+
   window.ZeroCloudDocExtractor = {
     LIMITS: LIMITS,
     extractFiles: extractFiles,
     renderStatus: renderStatus,
+    bindDropzone: bindDropzone,
   };
 })();
