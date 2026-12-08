@@ -44,7 +44,10 @@ def resolve_site_settings() -> Dict[str, Any]:
     env_url = os.environ.get("SITE_URL", "").strip().rstrip("/")
     cfg_url = str(cfg.get("siteUrl", DEFAULT_PLACEHOLDER)).strip().rstrip("/")
     confirmed = bool(cfg.get("siteUrlConfirmed", False))
-    active_url = env_url if env_url else (cfg_url or DEFAULT_PLACEHOLDER)
+    if confirmed and cfg_url and (not env_url or env_url == DEFAULT_PLACEHOLDER):
+        active_url = cfg_url
+    else:
+        active_url = env_url if env_url else (cfg_url or DEFAULT_PLACEHOLDER)
     if env_url and env_url != DEFAULT_PLACEHOLDER:
         confirmed = True
     return {

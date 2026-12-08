@@ -1,0 +1,201 @@
+name: ZeroCloud Autonomous Utility Factory
+
+on:
+  schedule:
+    # Runs daily at 03:00 KST (18:00 UTC) and 15:00 KST (06:00 UTC)
+    - cron: '0 18,6 * * *'
+  workflow_dispatch:
+    inputs:
+      run_trend_hunter:
+        description: 'Run 1_trend_hunter.py before building?'
+        required: true
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - force
+          - skip
+      target_slug:
+        description: 'Optional specific pending tool slug to build'
+        required: false
+        default: ''
+        type: string
+      dry_run_ops:
+        description: 'Skip outbound IndexNow pings and alerts (dry-run)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zerocloud-factory-main
+  cancel-in-progress: false
+
+jobs:
+  run-factory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'agents/requirements.txt'
+
+      - name: Verify GEMINI_API_KEY secret
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "${GEMINI_API_KEY}" ]; then
+            echo "::error::GEMINI_API_KEY secret is not configured."
+            echo "Add it at: Settings -> Secrets and variables -> Actions -> New repository secret -> GEMINI_API_KEY"
+            exit 1
+          fi
+          echo "GEMINI_API_KEY secret detected."
+
+      - name: Install Node, Python, and Playwright dependencies
+        run: |
+          npm ci
+          python -m pip install --upgrade pip
+          pip install -r agents/requirements.txt
+          playwright install chromium --with-deps
+
+      - name: Run 1_trend_hunter.py (when pending < 3 or forced)
+        id: trend_hunter
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: 'gemini-2.5-flash'
+          MONTHLY_BUDGET_CAP_USD: '70'
+          MODE: ${{ inputs.run_trend_hunter || 'auto' }}
+        run: |
+          PENDING_COUNT=$(python - <<'PY'
+          import json
+          from pathlib import Path
+          q = Path("data/queue.json")
+          if not q.exists():
+              print(0)
+          else:
+              data = json.loads(q.read_text(encoding="utf-8"))
+              print(sum(1 for it in data.get("items", []) if it.get("status") == "pending"))
+          PY
+          )
+          echo "Pending items before trend hunt: ${PENDING_COUNT}"
+          echo "budget_capped=false" >> "$GITHUB_OUTPUT"
+
+          if [ "${MODE}" = "skip" ]; then
+            echo "Skipping trend hunter (manual skip)."
+            exit 0
+          fi
+
+          if [ "${MODE}" = "force" ] || [ "${PENDING_COUNT}" -lt 3 ]; then
+            set +e
+            python agents/1_trend_hunter.py
+            RC=$?
+            set -e
+            if [ "${RC}" -eq 2 ]; then
+              echo "::warning::Monthly $70 budget cap reached during 1_trend_hunter."
+              echo "budget_capped=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            elif [ "${RC}" -ne 0 ]; then
+              exit "${RC}"
+            fi
+          else
+            echo "Pending >= 3 (${PENDING_COUNT}); skipping 1_trend_hunter."
+          fi
+
+      - name: Run 2_builder_qa.py (Build + 375px Playwright QA + Self-Healing)
+        id: builder_qa
+        if: steps.trend_hunter.outputs.budget_capped != 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: 'gemini-2.5-flash'
+          MONTHLY_BUDGET_CAP_USD: '70'
+          TARGET_SLUG: ${{ inputs.target_slug || '' }}
+        run: |
+          set +e
+          if [ -n "${TARGET_SLUG}" ]; then
+            python agents/2_builder_qa.py --slug "${TARGET_SLUG}"
+          else
+            python agents/2_builder_qa.py
+          fi
+          RC=$?
+          set -e
+          if [ "${RC}" -eq 2 ]; then
+            echo "::warning::Monthly $70 budget cap reached during 2_builder_qa."
+            exit 0
+          elif [ "${RC}" -ne 0 ]; then
+            exit "${RC}"
+          fi
+
+      - name: Commit & push newly built utilities to main
+        id: push_tools
+        run: |
+          echo "pushed_tools=false" >> "$GITHUB_OUTPUT"
+          if [ -n "$(git status --porcelain src/pages/tools data/queue.json data/metrics.json public site.config.json 2>/dev/null || true)" ]; then
+            git config user.name "zerocloud-factory[bot]"
+            git config user.email "zerocloud-factory[bot]@users.noreply.github.com"
+            git add src/pages/tools data/queue.json data/metrics.json public site.config.json
+            if ! git diff --cached --quiet; then
+              git commit -m "feat(factory): publish QA-verified utility ($(date -u '+%Y-%m-%d %H:%M UTC'))"
+              git pull --rebase origin main
+              git push origin main
+              echo "pushed_tools=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "No newly built tool changes to push."
+          fi
+
+      - name: Post-deploy IndexNow, Gate #4 drafts & alerts (3_post_deploy_ops.py)
+        env:
+          SITE_URL: 'https://global-utility-factory.lemonsnack.workers.dev'
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN_OPS: ${{ inputs.dry_run_ops || false }}
+        run: |
+          if [ "${{ steps.push_tools.outputs.pushed_tools }}" = "true" ] && [ "${DRY_RUN_OPS}" != "true" ]; then
+            echo "Waiting 90s for Cloudflare Workers auto-deploy before pinging IndexNow..."
+            sleep 90
+          fi
+
+          if [ "${DRY_RUN_OPS}" = "true" ]; then
+            python agents/3_post_deploy_ops.py --dry-run
+          else
+            python agents/3_post_deploy_ops.py
+          fi
+
+      - name: Commit & push ops_state and Gate #4 drafts
+        run: |
+          if [ -n "$(git status --porcelain data/ops_state.json docs/launch-drafts 2>/dev/null || true)" ]; then
+            git config user.name "zerocloud-factory[bot]"
+            git config user.email "zerocloud-factory[bot]@users.noreply.github.com"
+            git add data/ops_state.json docs/launch-drafts
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(ops): sync IndexNow state and Gate #4 drafts [skip ci]"
+              git pull --rebase origin main
+              git push origin main
+            fi
+          fi
+
+      - name: Publish Factory Digest to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f docs/launch-drafts/LATEST_DIGEST.md ]; then
+            cat docs/launch-drafts/LATEST_DIGEST.md >> "$GITHUB_STEP_SUMMARY"
+          fi

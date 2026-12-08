@@ -1,13 +1,19 @@
 {
   "tools": {
     "blind-document-compliance-checker-redactor": {
-      "draft_generated_at": "2026-12-08T05:37:33Z"
+      "draft_generated_at": "2026-12-08T05:37:33Z",
+      "indexnow_pinged_at": "2026-12-08T06:01:54Z",
+      "indexnow_status": "HTTP 202"
     },
     "dual-mode-interview-defense-generator": {
-      "draft_generated_at": "2026-12-08T05:37:33Z"
+      "draft_generated_at": "2026-12-08T05:37:33Z",
+      "indexnow_pinged_at": "2026-12-08T06:01:54Z",
+      "indexnow_status": "HTTP 200"
     },
     "batch-candidate-rubric-matrix": {
-      "draft_generated_at": "2026-12-08T05:37:33Z"
+      "draft_generated_at": "2026-12-08T05:37:33Z",
+      "indexnow_pinged_at": "2026-12-08T06:01:54Z",
+      "indexnow_status": "HTTP 200"
     }
   }
 }

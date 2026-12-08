@@ -1,43 +1,41 @@
 # ZeroCloud Global Utility Factory
 
-Autonomous privacy-first web utility pipeline built on **Astro 7 + Tailwind CSS v4**, **Python 3 + Gemini (`gemini-2.5-flash`)**, **Playwright Mobile QA (`375x812`)**, and **Cloudflare Pages** within a strict `\$70/month` API hard cap.
+Autonomous privacy-first web utility pipeline built on **Astro 7 + Tailwind CSS v4**, **Python 3 + Gemini (`gemini-2.5-flash`)**, **Playwright Mobile QA (`375x812`)**, and **Cloudflare Workers Static Assets** within a strict `\$70/month` API hard cap.
 
-Every published utility satisfies at least two core principles:
+- **Live Production Site:** https://global-utility-factory.lemonsnack.workers.dev
+- **Tool #1 (Blind Compliance & Batch Redactor):** https://global-utility-factory.lemonsnack.workers.dev/tools/blind-document-compliance-checker-redactor
+- **Tool #2 (Dual-Mode Interview Defense & Rubric):** https://global-utility-factory.lemonsnack.workers.dev/tools/dual-mode-interview-defense-generator
+- **Tool #3 (1:N Batch Candidate & Essay Matrix):** https://global-utility-factory.lemonsnack.workers.dev/tools/batch-candidate-rubric-matrix
+
+Every published utility satisfies at least two core engineering principles:
 - **100% Client-Side Privacy-First Execution:** Zero document uploads; all PII redaction, claim auditing, and 1:N rubric scoring run locally in browser RAM.
 - **Bidirectional Workflows:** Submitter/Candidate pre-checks paired with Evaluator/Panel batch redaction and scoring rubrics.
 - **1:N Multi-Document Comparison:** Side-by-side scoring matrices across up to 10 submissions with `.txt`/`.csv` Blob exports and 700+ word English educational guides + 4 FAQs.
 
 ---
 
-## 10-Minute Unattended Launch Setup
+## Primary Setup: Zero-Terminal GitHub Actions (Recommended, 1 Minute)
 
-### Step 1: Connect Cloudflare Pages (1-Time, 2 Minutes)
-1. Sign in to [Cloudflare Dashboard](https://dash.cloudflare.com) -> **Workers & Pages -> Create -> Pages -> Connect to Git**.
-2. Select `lemonsnack-rgb/global-utility-factory` (`main` branch).
-3. Configure:
-   - **Framework preset:** `Astro`
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. Deploy and copy your assigned `https://<project>.pages.dev` (or custom domain) URL.
+Cloudflare Workers automatically builds and deploys on every push to `main` via [`wrangler.jsonc`](wrangler.jsonc). To enable the 24/7 autonomous factory (`03:00` & `15:00` KST) with zero server maintenance:
 
-### Step 2: Bootstrap Oracle Cloud Free Tier VM (1-Time, 8 Minutes)
-SSH into your Oracle Cloud Ubuntu instance and run:
+1. Open **GitHub Repository -> Settings -> Secrets and variables -> Actions**.
+2. Click **New repository secret**:
+   - **Name:** `GEMINI_API_KEY`
+   - **Secret:** Your Google AI Studio Gemini API key
+3. *(Optional)* Add `DEVTO_API_KEY` (private drafts only), `DISCORD_WEBHOOK_URL`, or `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`.
+4. Test immediately from **Actions -> ZeroCloud Autonomous Utility Factory -> Run workflow**.
+
+---
+
+## Alternative Setup: Oracle Cloud Free Tier VM
+
+If you later want a dedicated always-on server (for example, to host an optional rate-limited API proxy alongside this static frontend):
 
 ```bash
 git clone https://github.com/lemonsnack-rgb/global-utility-factory.git
 cd global-utility-factory
 bash scripts/oracle_onboard.sh
 ```
-
-The wizard automatically:
-1. Creates a `4GB /swapfile` on 1GB RAM (`AMD E2.1.Micro`) instances.
-2. Installs Node 20+, Python `venv`, and Playwright Chromium.
-3. Generates a GitHub SSH Deploy Key (`~/.ssh/zerocloud_factory_ed25519`) for passwordless `git push`.
-4. Securely records `GEMINI_API_KEY`, confirmed `SITE_URL`, and optional notification keys into `.env` (`chmod 600`).
-5. Generates an IndexNow ownership key (`public/<key>.txt`) and synchronizes `site.config.json`, `robots.txt`, `sitemap-index.xml`, and Gate #4 drafts.
-6. Registers `0 3,15 * * *` cron execution (`run_factory.sh >> factory.log`).
-
-Paste the printed SSH public key into `Settings -> Deploy keys` (**Allow write access**) on GitHub, and run `git push -u origin main`.
 
 ---
 
