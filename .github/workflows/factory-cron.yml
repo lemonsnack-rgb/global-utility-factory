@@ -1,9 +1,8 @@
 name: ZeroCloud Autonomous Utility Factory
 
 on:
-  schedule:
-    # Runs daily at 03:00 KST (18:00 UTC) and 15:00 KST (06:00 UTC)
-    - cron: '0 18,6 * * *'
+  # Scheduled 03:00 / 15:00 KST runs are handled by Oracle Cloud VM cron.
+  # Keep this workflow manual-only to prevent duplicate runs and race conditions.
   workflow_dispatch:
     inputs:
       run_trend_hunter:
