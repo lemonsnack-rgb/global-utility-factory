@@ -1,5 +1,8 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import '../styles/global.css';
+import { getPublishedTools, getRelatedTools } from '../utils/toolsCatalog';
 
 export interface FaqItem {
   question: string;
@@ -14,6 +17,7 @@ export interface Props {
   affiliateCategory?: 'hr' | 'edtech' | 'procurement' | 'dev';
   faqItems?: FaqItem[];
   isToolPage?: boolean;
+  extraJsonLd?: Array<Record<string, unknown>>;
 }
 
 const {
@@ -24,15 +28,41 @@ const {
   affiliateCategory = 'hr',
   faqItems = [],
   isToolPage = true,
+  extraJsonLd = [],
 } = Astro.props;
 
 const siteBase = (Astro.site ? Astro.site.toString() : 'https://global-utility-factory.pages.dev').replace(/\/$/, '');
-const canonicalUrl = slug
-  ? `${siteBase}/tools/${slug}`
-  : `${siteBase}${Astro.url.pathname === '/' ? '' : Astro.url.pathname}`;
+const rawPath = Astro.url.pathname || '/';
+const normalizedPath = rawPath === '/' ? '/' : rawPath.endsWith('/') ? rawPath : `${rawPath}/`;
+const canonicalUrl = slug ? `${siteBase}/tools/${slug}/` : `${siteBase}${normalizedPath}`;
+const ogImageUrl = `${siteBase}/og-default.png`;
+const pageTitle = `${title} | ZeroCloud Tools`;
 
+let cfgGoogleVerification = '';
+let cfgBingVerification = '';
+try {
+  const cfgPath = path.resolve(process.cwd(), 'site.config.json');
+  if (fs.existsSync(cfgPath)) {
+    const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf-8')) as Record<string, unknown>;
+    if (typeof parsed.googleSiteVerification === 'string') {
+      cfgGoogleVerification = parsed.googleSiteVerification.trim();
+    }
+    if (typeof parsed.bingSiteVerification === 'string') {
+      cfgBingVerification = parsed.bingSiteVerification.trim();
+    }
+  }
+} catch {
+  // Ignore config read errors
+}
+
+const googleVerification = (import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION || cfgGoogleVerification || '').trim();
+const bingVerification = (import.meta.env.PUBLIC_BING_SITE_VERIFICATION || cfgBingVerification || '').trim();
 const adsenseClient = import.meta.env.PUBLIC_ADSENSE_CLIENT || '';
 const bmcUrl = import.meta.env.PUBLIC_BMC_URL || 'https://buymeacoffee.com/zerocloudutilities';
+
+const allPublishedTools = getPublishedTools();
+const currentToolMeta = isToolPage && slug ? allPublishedTools.find((t) => t.slug === slug) : undefined;
+const relatedTools = isToolPage && slug ? getRelatedTools(slug, affiliateCategory, 3) : [];
 
 const affiliateCatalog: Record<
   'hr' | 'edtech' | 'procurement' | 'dev',
@@ -138,6 +168,15 @@ const affiliateCatalog: Record<
 
 const activeAffiliates = affiliateCatalog[affiliateCategory] || affiliateCatalog.hr;
 
+const organizationJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'ZeroCloud Tools',
+  url: `${siteBase}/`,
+  logo: `${siteBase}/favicon.svg`,
+  sameAs: ['https://github.com/lemonsnack-rgb/global-utility-factory'],
+};
+
 const webAppJsonLd = isToolPage
   ? {
       '@context': 'https://schema.org',
@@ -146,12 +185,48 @@ const webAppJsonLd = isToolPage
       description,
       url: canonicalUrl,
       applicationCategory: 'UtilitiesApplication',
+      applicationSubCategory: category,
       operatingSystem: 'Any (Browser Client-Side)',
+      browserRequirements: 'Requires JavaScript (ES2022) and HTML5 Web APIs',
+      isAccessibleForFree: true,
+      publisher: {
+        '@type': 'Organization',
+        name: 'ZeroCloud Tools',
+        url: `${siteBase}/`,
+      },
+      ...(currentToolMeta?.completedAt
+        ? {
+            datePublished: currentToolMeta.completedAt,
+            dateModified: currentToolMeta.completedAt,
+          }
+        : {}),
+      ...(currentToolMeta?.modes?.length ? { featureList: currentToolMeta.modes } : {}),
       offers: {
         '@type': 'Offer',
         price: '0',
         priceCurrency: 'USD',
       },
+    }
+  : null;
+
+const breadcrumbJsonLd = isToolPage
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Home',
+          item: `${siteBase}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: title,
+          item: canonicalUrl,
+        },
+      ],
     }
   : null;
 
@@ -177,17 +252,36 @@ const faqJsonLd =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title} | ZeroCloud Tools</title>
+    <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="theme-color" content="#0b0f14" />
     <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
 
-    <meta property="og:title" content={`${title} | ZeroCloud Tools`} />
+    {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
+    {bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
+
+    <meta property="og:site_name" content="ZeroCloud Tools" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={pageTitle} />
+
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={`${title} | ZeroCloud Tools`} />
+    <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={pageTitle} />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -204,12 +298,19 @@ const faqJsonLd =
       />
     )}
 
+    <script type="application/ld+json" set:html={JSON.stringify(organizationJsonLd)} />
     {webAppJsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(webAppJsonLd)} />
+    )}
+    {breadcrumbJsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
     )}
     {faqJsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
     )}
+    {extraJsonLd.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
   </head>
   <body class="bg-[#0b0f14] text-[#e6edf3] antialiased selection:bg-[#38bdf8]/25 selection:text-white">
     <header class="sticky top-0 z-40 border-b border-[#263242] bg-[#0b0f14]/95 backdrop-blur-md">
@@ -250,8 +351,8 @@ const faqJsonLd =
 
         <nav class="flex flex-wrap items-center gap-3 text-sm" aria-label="Primary Navigation">
           <a href="/" class="text-[#94a3b8] hover:text-[#f8fafc] transition-colors">Tools</a>
-          <a href="/about" class="text-[#94a3b8] hover:text-[#f8fafc] transition-colors">About</a>
-          <a href="/privacy" class="text-[#94a3b8] hover:text-[#f8fafc] transition-colors">Privacy</a>
+          <a href="/about/" class="text-[#94a3b8] hover:text-[#f8fafc] transition-colors">About</a>
+          <a href="/privacy/" class="text-[#94a3b8] hover:text-[#f8fafc] transition-colors">Privacy</a>
           <a
             href={bmcUrl}
             target="_blank"
@@ -316,6 +417,50 @@ const faqJsonLd =
       )}
 
       <slot />
+
+      {isToolPage && relatedTools.length > 0 && (
+        <section
+          aria-label="Related Local Utilities"
+          class="mt-10 rounded-xl border border-[#263242] bg-[#111820] p-5 sm:p-6"
+        >
+          <div class="flex flex-col gap-1 border-b border-[#263242] pb-4 sm:flex-row sm:items-end sm:justify-between">
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-[#10b981]">
+                Zero-Upload Internal Directory
+              </p>
+              <h2 class="mt-1 text-lg font-bold text-[#f8fafc]">Related Client-Side Utilities</h2>
+            </div>
+            <a
+              href="/"
+              class="shrink-0 text-xs font-semibold text-[#38bdf8] hover:underline"
+            >
+              Browse All Utilities -&gt;
+            </a>
+          </div>
+
+          <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {relatedTools.map((item) => (
+              <a
+                href={`/tools/${item.slug}/`}
+                class="flex min-w-0 flex-col justify-between rounded-lg border border-[#263242] bg-[#17212c] p-4 transition-colors hover:border-[#38bdf8]/50"
+              >
+                <div class="min-w-0">
+                  <span class="inline-block rounded border border-[#263242] bg-[#111820] px-2 py-0.5 text-[10px] font-mono text-[#94a3b8]">
+                    {item.category}
+                  </span>
+                  <h3 class="mt-2 break-words text-sm font-semibold text-[#f8fafc]">
+                    {item.title}
+                  </h3>
+                  <p class="mt-1.5 break-words text-xs leading-relaxed text-[#94a3b8]">
+                    {item.shortDescription}
+                  </p>
+                </div>
+                <span class="mt-3 text-xs font-semibold text-[#38bdf8]">Open Local Tool -&gt;</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       <!-- Contextual HR / EdTech / SaaS Affiliate Partner Banner -->
       <section
@@ -402,10 +547,11 @@ const faqJsonLd =
         </div>
         <div class="flex flex-wrap items-center gap-4">
           <a href="/" class="hover:text-[#f8fafc] transition-colors">Home</a>
-          <a href="/about" class="hover:text-[#f8fafc] transition-colors">Methodology</a>
-          <a href="/privacy" class="hover:text-[#f8fafc] transition-colors">Privacy Policy</a>
-          <a href="/terms" class="hover:text-[#f8fafc] transition-colors">Terms of Use</a>
+          <a href="/about/" class="hover:text-[#f8fafc] transition-colors">Methodology</a>
+          <a href="/privacy/" class="hover:text-[#f8fafc] transition-colors">Privacy Policy</a>
+          <a href="/terms/" class="hover:text-[#f8fafc] transition-colors">Terms of Use</a>
           <a href="/sitemap-index.xml" class="hover:text-[#f8fafc] transition-colors">Sitemap</a>
+          <a href="/llms.txt" class="hover:text-[#f8fafc] transition-colors">llms.txt</a>
         </div>
       </div>
     </footer>

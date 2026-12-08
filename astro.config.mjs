@@ -1,4 +1,3 @@
-// @ts-check
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'astro/config';
@@ -26,12 +25,64 @@ function resolveSiteUrl() {
   return 'https://global-utility-factory.pages.dev';
 }
 
+function loadQueueTimestamps() {
+  /** @type {Map<string, string>} */
+  const toolDates = new Map();
+  let latestDate = '';
+  try {
+    const queuePath = path.resolve(process.cwd(), 'data/queue.json');
+    if (fs.existsSync(queuePath)) {
+      const parsed = JSON.parse(fs.readFileSync(queuePath, 'utf-8'));
+      const items = Array.isArray(parsed?.items) ? parsed.items : [];
+      for (const item of items) {
+        const slug = typeof item?.slug === 'string' ? item.slug.trim() : '';
+        const completedAt = typeof item?.completed_at === 'string' ? item.completed_at.trim() : '';
+        if (slug && completedAt) {
+          toolDates.set(slug, completedAt);
+          if (!latestDate || completedAt > latestDate) {
+            latestDate = completedAt;
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore read errors during config evaluation
+  }
+  return { toolDates, latestDate };
+}
+
+const { toolDates, latestDate } = loadQueueTimestamps();
+
 // https://astro.build/config
 export default defineConfig({
   site: resolveSiteUrl(),
   output: 'static',
-  integrations: [sitemap()],
+  trailingSlash: 'always',
+  integrations: [
+    sitemap({
+      /** @param {any} item */
+      serialize(item) {
+        const pathname = new URL(item.url).pathname;
+        if (pathname === '/') {
+          item.priority = 1.0;
+          item.changefreq = 'daily';
+          if (latestDate) item.lastmod = latestDate;
+        } else if (pathname.startsWith('/tools/')) {
+          const slug = pathname.replace(/^\/tools\/|\/$/g, '');
+          const modDate = toolDates.get(slug) || latestDate;
+          item.priority = 0.9;
+          item.changefreq = 'weekly';
+          if (modDate) item.lastmod = modDate;
+        } else {
+          item.priority = 0.5;
+          item.changefreq = 'monthly';
+          if (latestDate) item.lastmod = latestDate;
+        }
+        return item;
+      },
+    }),
+  ],
   vite: {
-    plugins: [tailwindcss()]
-  }
+    plugins: [tailwindcss()],
+  },
 });

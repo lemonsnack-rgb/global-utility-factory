@@ -50,19 +50,26 @@ echo "[factory] Running agents/2_builder_qa.py..."
 python agents/2_builder_qa.py
 
 # Stage, commit, and push newly built tools & queue/metrics artifacts
+PUSHED_TOOLS=0
 if [ -n "$(git status --porcelain src/pages/tools data public site.config.json 2>/dev/null || true)" ]; then
   git add src/pages/tools data public site.config.json
   if ! git diff --cached --quiet; then
     git commit -m "feat(factory): publish QA-verified utility ($(date -u '+%Y-%m-%d %H:%M UTC'))"
     if git remote get-url origin >/dev/null 2>&1; then
-      echo "[factory] Pushing updates to origin/main (triggers Cloudflare Pages deploy)..."
+      echo "[factory] Pushing updates to origin/main (triggers Cloudflare Workers deploy)..."
       git push origin main
+      PUSHED_TOOLS=1
     else
       echo "[factory] No git remote 'origin' configured yet; committed locally."
     fi
   fi
 else
   echo "[factory] No changes in src/pages/tools or data to commit."
+fi
+
+if [ "${PUSHED_TOOLS}" -eq 1 ]; then
+  echo "[factory] Waiting 60s for Cloudflare Workers deploy before pinging IndexNow..."
+  sleep 60
 fi
 
 # Run post-deploy operations: IndexNow ping, Gate #4 drafts, digest & Discord/Telegram alerts

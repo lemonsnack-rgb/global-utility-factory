@@ -74,7 +74,7 @@ def render_tool_draft_markdown(item: Dict[str, Any], site_url: str) -> str:
     modes = item.get("modes", ["Submitter Mode", "Evaluator Mode"])
     aff_cat = item.get("affiliateCategory", "dev")
     subreddit = pick_subreddit(aff_cat)
-    tool_url = f"{site_url}/tools/{slug}"
+    tool_url = f"{site_url}/tools/{slug}/"
 
     modes_bullets = "\n".join(f"- **{m}**" for m in modes)
     return f"""---
@@ -152,7 +152,7 @@ def ping_indexnow(site_url: str, key: str, slug: str) -> tuple[bool, str]:
 def create_devto_private_draft(item: Dict[str, Any], site_url: str, api_key: str) -> tuple[bool, str]:
     slug = item["slug"]
     title = f"{item.get('title', slug)} — Free Zero-Upload Browser Tool"
-    tool_url = f"{site_url}/tools/{slug}"
+    tool_url = f"{site_url}/tools/{slug}/"
     modes = item.get("modes", [])
     body_md = (
         f"{item.get('description', item.get('shortDescription', ''))}\n\n"
@@ -306,7 +306,7 @@ def main() -> int:
         if ts.get("devto_draft_id"):
             draft_stat += f" (Dev.to draft #{ts['devto_draft_id']})"
         digest_lines.append(
-            f"| `{s}` | {item.get('word_count', '-')} | {item.get('faq_count', '-')} | {idx_stat} | {draft_stat} | {site_url}/tools/{s} |"
+            f"| `{s}` | {item.get('word_count', '-')} | {item.get('faq_count', '-')} | {idx_stat} | {draft_stat} | {site_url}/tools/{s}/ |"
         )
 
     digest_path = DRAFTS_DIR / "LATEST_DIGEST.md"
@@ -319,7 +319,7 @@ def main() -> int:
             f"Site: {site_url}\n"
             f"Monthly API Spend: ${current_cost:.4f} / ${cap_usd:.2f}\n"
             f"New QA-verified tools ready for Gate #4 review:\n"
-            + "\n".join(f"- {site_url}/tools/{s} (draft: docs/launch-drafts/auto-{s}.md)" for s in newly_notifiable)
+            + "\n".join(f"- {site_url}/tools/{s}/ (draft: docs/launch-drafts/auto-{s}.md)" for s in newly_notifiable)
         )
         channels = send_notifications(alert_msg)
         if channels:

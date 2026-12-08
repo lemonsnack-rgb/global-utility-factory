@@ -148,7 +148,7 @@ def run_build_and_playwright_qa(slug: str) -> Tuple[bool, str, Dict[str, Any]]:
     )
 
     base_url = f"http://127.0.0.1:{port}"
-    tool_url = f"{base_url}/tools/{slug}"
+    tool_url = f"{base_url}/tools/{slug}/"
 
     try:
         ready = False
@@ -227,6 +227,30 @@ def run_build_and_playwright_qa(slug: str) -> Tuple[bool, str, Dict[str, Any]]:
             # Check #affiliate-partner exists
             if page.locator("#affiliate-partner").count() < 1:
                 qa_errors.append("Missing #affiliate-partner section from ToolLayout.")
+
+            # Technical SEO & Structured Data checks
+            canonical_loc = page.locator('link[rel="canonical"]').first
+            canonical_href = canonical_loc.get_attribute("href") if canonical_loc.count() > 0 else ""
+            if not canonical_href or not canonical_href.endswith(f"/tools/{slug}/"):
+                qa_errors.append(
+                    f"Canonical link mismatch: expected trailing-slash '/tools/{slug}/', got '{canonical_href}'."
+                )
+
+            desc_loc = page.locator('meta[name="description"]').first
+            desc_content = (desc_loc.get_attribute("content") if desc_loc.count() > 0 else "") or ""
+            if len(desc_content.strip()) < 50:
+                qa_errors.append(
+                    f"Meta description too short ({len(desc_content.strip())} chars; minimum 50 required)."
+                )
+
+            og_img_loc = page.locator('meta[property="og:image"]').first
+            og_img_content = (og_img_loc.get_attribute("content") if og_img_loc.count() > 0 else "") or ""
+            if not og_img_content.strip():
+                qa_errors.append("Missing non-empty meta[property='og:image'] tag.")
+
+            ld_count = page.locator('script[type="application/ld+json"]').count()
+            if ld_count < 2:
+                qa_errors.append(f"Expected >= 2 JSON-LD structured data scripts, found {ld_count}.")
 
             # Run primary execution button
             run_btn = page.locator("[data-qa-run]").first
